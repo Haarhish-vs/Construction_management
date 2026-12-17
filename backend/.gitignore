@@ -1,0 +1,32 @@
+# Environment files and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+secrets/
+
+# Build output and dependencies
+node_modules/
+dist/
+*.log
+*.env
+*service-account*.json
+*serviceAccount*.json
+
+# Coverage, temporary and IDE files
+coverage/
+tmp/
+*.tmp
+*.bak
+*.swp
+*.tsbuildinfo
+npm-debug.log*
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

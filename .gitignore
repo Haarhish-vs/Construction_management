@@ -1,0 +1,53 @@
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Node
+node_modules/
+dist/
+*.log
+
+# OS and editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Secret key files
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+key.properties
+secrets/
+
+# Environment files named like prod.env
+*.env
+
+# Service account credentials
+*service-account*.json
+*serviceAccount*.json
+
+# Build output, coverage and temporary files
+build/
+coverage/
+tmp/
+temp/
+*.tmp
+*.temp
+*.bak
+*.swp
+*~
+*.tsbuildinfo
+npm-debug.log*
+
+# Flutter and Dart generated files
+.dart_tool/
+.flutter-plugins-dependencies
+*.g.dart
+
+# IDE files
+*.iml
