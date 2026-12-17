@@ -22,8 +22,6 @@ dependencies:
   path_provider: ^2.1.6
   pdf: ^3.12.0
   printing: ^5.14.3
-  sqlite3_flutter_libs: ^0.6.0+eol
-  supabase_flutter: ^2.18.5
   table_calendar: ^3.3.0
 
 dev_dependencies:
@@ -35,3 +33,14 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/images/rd_homes_logo.jpg
+    - assets/fonts/OFL-Montserrat.txt
+    - assets/fonts/OFL-Inter.txt
+  fonts:
+    - family: Montserrat
+      fonts:
+        - asset: assets/fonts/Montserrat.ttf
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter.ttf

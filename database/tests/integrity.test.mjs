@@ -1,4 +1,4 @@
-// Database integrity tests for migrations 002-008. Start them with run.mjs (npm run db:test), which builds
+// Database integrity tests for migrations 002-009. Start them with run.mjs (npm run db:test), which builds
 // the throwaway local server they run against. The host is fixed to this computer on purpose.
 import { createRequire } from "node:module";
 const require = createRequire(new URL("../../backend/package.json", import.meta.url));
@@ -48,6 +48,9 @@ const murugan = await party("S1", "Sri Murugan Traders");
 const cauvery = await party("S2", "Cauvery Cements");
 const mason = await party("W1", "Murugan (mason)");
 const helper = await party("W2", "Anbu (helper)");
+const role = (p, r) => db.query("insert into party_role_assignments (party_id, role) values ($1,$2)", [p, r]);
+for (const p of [murugan, cauvery]) await role(p, "supplier");
+for (const p of [mason, helper]) await role(p, "worker");
 const worker = (p, code, wage) => id("insert into labour_workers (party_id, worker_code, default_daily_wage, plot_id) values ($1,$2,$3,$4)", [p, code, wage, plot]);
 const masonW = await worker(mason, "LW1", 900);
 const helperW = await worker(helper, "LW2", 600);
@@ -221,7 +224,7 @@ await refused("transfer more than the account holds", /Insufficient balance/, (c
 const spare = await account("Spare cash", "cash", 1000);
 methodOf[spare] = "cash";
 await tx((c) => move(c, { type: "account_transfer", from: spare, to: cash, amount: 800 }));
-await refused("lower opening balance below spending", /negative/, (c) => c.query("update financial_accounts set opening_balance = 500 where id=$1", [spare]));
+await refused("lower opening balance of a used account", /opening balance is locked/, (c) => c.query("update financial_accounts set opening_balance = 500 where id=$1", [spare]));
 const spentIn = await tx((c) => move(c, { type: "money_in", to: upi, amount: 700, source: "Own funds" }));
 await tx((c) => move(c, { type: "account_transfer", from: upi, to: cash, amount: 1700 }));
 await refused("cancel money_in that was already spent", /Insufficient balance/, (c) => reverseTx(c, spentIn));
@@ -513,6 +516,210 @@ for (const fn of ["check_attendance(uuid)", "check_expense_items(uuid)"]) {
   eq(`anon cannot call ${fn}`, await val("select has_function_privilege('anon', $1, 'execute')", ["public." + fn]), false);
 }
 eq("no table holds customer payments or dues", await val("select count(*) from information_schema.columns where table_schema='public' and table_name='customers' and column_name ~* 'amount|balance|due|paid'"), 0);
+
+// ---- migration 009 --------------------------------------------------------------------------
+const ago = (n) => day(-n);
+const bill = (extra) => (c) => expense(c, { party: murugan, terms: "pay_later", amount: 100, ...extra });
+async function payOn(c, { date, party, from, alloc, kind = "supplier" }) {
+  const amount = alloc.reduce((s, [, v]) => s + v, 0);
+  const p = (await one(`insert into payments (payment_number, party_id, account_id, payment_date, amount, payment_method, status, posted_at, payment_kind)
+     values ($1,$2,$3,$4,$5,$6,'posted',now(),$7) returning id`, [next("PAY"), party, from, date, amount, methodOf[from], kind], c)).id;
+  for (const [e, v] of alloc) await c.query("insert into payment_allocations (payment_id, expense_id, allocated_amount) values ($1,$2,$3)", [p, e, v]);
+  const x = (await one(`insert into account_transactions (transaction_number, transaction_type, payment_id, source_account_id, transaction_date, amount, status, posted_at)
+     values ($1,$2,$3,$4,$5,$6,'posted',now()) returning id`, [next("TXN"), txType[kind], p, from, date, amount], c)).id;
+  await c.query("insert into account_ledger_entries (transaction_id, account_id, entry_type, amount, entry_date) values ($1,$2,'credit',$3,$4)", [x, from, amount, date]);
+  return p;
+}
+
+section("009 gap 1: no future-dated expense");
+await refused("bill dated tomorrow", /dated in the future/, bill({ date: tomorrow }));
+await refused("labour day dated tomorrow", /dated in the future/, (c) => labourDay(c, { terms: "pay_later", amount: 1500, date: tomorrow }));
+await refused("draft posted with a future date", /dated in the future/, async (c) => {
+  const e = await draftExpense(c, { party: murugan, terms: "pay_later", amount: 5, date: tomorrow });
+  await item(c, e, 1, 5); await post(c, e);
+});
+await tx(bill({ date: today }));
+report(true, "a bill dated today is accepted");
+
+section("009 gap 2: no zero bill");
+await refused("bill of zero rupees", /more than zero/, bill({ amount: 0 }));
+const w4 = await newWorker("W74");
+await tx((c) => labourDay(c, { terms: "pay_later", amount: 0, lines: [[w4, "absent", 600]] }));
+report(true, "a labour day with everyone absent is still accepted");
+
+section("009 gap 3: bills only in a supplier's or contractor's name");
+await refused("bill in a worker's name", /supplier or contractor/, bill({ party: mason }));
+await refused("bill in the name of a party with no role", /supplier or contractor/, bill({ party: await party("NR", "No role") }));
+const contractor = await party("C9", "Kumar Contractor");
+await role(contractor, "contractor");
+await tx(bill({ party: contractor }));
+report(true, "a contractor's bill is accepted");
+const both = await party("B9", "Works and supplies");
+await role(both, "worker"); await role(both, "supplier");
+await tx(bill({ party: both }));
+report(true, "a party that is worker and supplier is accepted");
+const former = await tx(bill({ party: contractor }));
+await db.query("delete from party_role_assignments where party_id=$1", [contractor]);
+await tx(q("update expenses set notes='checked' where id=$1", [former]));
+report(true, "notes can still be edited after the role is removed");
+
+section("009 gap 4: no payment before the bill");
+const d5 = await ago(5), d6 = await ago(6), d4 = await ago(4);
+const dated = await tx(bill({ date: d5 }));
+await refused("payment dated a day before the bill", /dated before the bill/, (c) => payOn(c, { date: d6, party: murugan, from: bank, alloc: [[dated, 10]] }));
+await tx((c) => payOn(c, { date: d5, party: murugan, from: bank, alloc: [[dated, 10]] }));
+await tx((c) => payOn(c, { date: d4, party: murugan, from: bank, alloc: [[dated, 10]] }));
+report(true, "payment on the bill date or later is accepted");
+await refused("draft payment posted with an early date", /dated before the bill/, async (c) => {
+  const p = (await one("insert into payments (payment_number, party_id, account_id, payment_date, amount, payment_method, payment_kind) values ('E1',$1,$2,$3,10,'bank','supplier') returning id", [murugan, bank, d6], c)).id;
+  await c.query("insert into payment_allocations (payment_id, expense_id, allocated_amount) values ($1,$2,10)", [p, dated]);
+  await c.query("update payments set status='posted' where id=$1", [p]);
+  const x = (await one("insert into account_transactions (transaction_number, transaction_type, payment_id, source_account_id, transaction_date, amount, status) values ('E1T','supplier_payment',$1,$2,$3,10,'posted') returning id", [p, bank, d6], c)).id;
+  await c.query("insert into account_ledger_entries (transaction_id, account_id, entry_type, amount, entry_date) values ($1,$2,'credit',10,$3)", [x, bank, d6]);
+});
+const early = await tx((c) => labourDay(c, { terms: "pay_later", amount: 1500, date: d5 }));
+await refused("wages paid before the day was worked", /dated before the bill/, (c) => payOn(c, { date: d6, party: null, from: bank, kind: "wage", alloc: [[early, 1500]] }));
+
+section("009 supplier reminders");
+const vel = await party("S3", "Vel Electricals");
+await role(vel, "supplier");
+const remind = async (p, expenseId = null) => id("insert into scheduled_payments (party_id, expense_id, amount, due_date) values ($1,$2,100,current_date + 3)", [p, expenseId]);
+const state = async (r) => val("select status || case when auto_completed_at is null then '' else ' (auto)' end from scheduled_payments where id=$1", [r]);
+const settleVel = (e, v) => tx((c) => pay(c, { kind: "supplier", party: vel, from: bank, alloc: [[e, v]] }));
+const v1 = await tx(bill({ party: vel })), v2 = await tx(bill({ party: vel }));
+const r1 = await remind(vel, v1), r2 = await remind(vel);
+const cancelledByUser = await remind(vel), other = await remind(murugan);
+await db.query("update scheduled_payments set status='cancelled' where id=$1", [cancelledByUser]);
+const p1 = await settleVel(v1, 100);
+eq("one bill still owed: reminder stays", await state(r1), "pending");
+const p2 = await settleVel(v2, 40);
+eq("part paid: reminder stays", await state(r2), "pending");
+const p3 = await settleVel(v2, 60);
+eq("nothing owed: both reminders completed", `${await state(r1)}, ${await state(r2)}`, "paid (auto), paid (auto)");
+eq("a cancelled reminder is left alone", await state(cancelledByUser), "cancelled");
+eq("another supplier's reminder is left alone", await state(other), "pending");
+await tx((c) => reversePayment(c, p3));
+eq("payment cancelled: reminders come back", `${await state(r1)}, ${await state(r2)}`, "pending, pending");
+await settleVel(v2, 60);
+await tx((c) => reversePayment(c, p1));
+eq("cancelling an earlier payment also brings them back", await state(r1), "pending");
+await settleVel(v1, 100);
+eq("paid again: completed again", await state(r1), "paid (auto)");
+
+const byHand = await remind(vel);
+await db.query("update scheduled_payments set status='paid' where id=$1", [byHand]);
+const waiting = await remind(vel);
+await tx(async (c) => { const e = await expense(c, { party: vel, terms: "paid_now", amount: 70 }); await pay(c, { kind: "supplier", party: vel, from: bank, alloc: [[e, 70]] }); });
+eq("a paid-now purchase completes nothing", await state(waiting), "pending");
+const v3 = await tx(bill({ party: vel }));
+const p4 = await settleVel(v3, 100);
+await tx((c) => reversePayment(c, p4));
+eq("a reminder marked paid by hand never comes back", await state(byHand), "paid");
+const forCancelled = await remind(vel, v3);
+await tx((c) => reverseExpense(c, v3));
+eq("last unpaid bill cancelled: reminder completed", await state(forCancelled), "paid (auto)");
+
+for (const isolation of ["read committed", "repeatable read", "serializable"]) {
+  const s = await party(`RC ${isolation}`, `Race ${isolation}`);
+  await role(s, "supplier");
+  const e1 = await tx(bill({ party: s })), e2 = await tx(bill({ party: s }));
+  const r = await remind(s);
+  // two different accounts, so only the reminder rule can make them wait for each other
+  const settle = (c, e, from) => tx(async () => { await c.query("select count(*) from payments"); await pay(c, { kind: "supplier", party: s, from, alloc: [[e, 100]] }); await c.query("select pg_sleep(0.4)"); }, c, isolation);
+  const results = await Promise.allSettled([settle(c1, e1, bank), settle(c2, e2, bank2)]);
+  // at the stricter levels the second one is rejected, and the backend retries it once
+  for (const [i, x] of results.entries()) if (x.status === "rejected") await settle(db, i ? e2 : e1, i ? bank2 : bank);
+  eq(`${isolation}: last two bills paid at once, reminder completed`, await state(r), "paid (auto)");
+}
+
+section("009 locked opening balance and adjustments");
+const locked9 = /opening balance is locked/;
+const fresh = await account("Fresh", "cash", 100);
+methodOf[fresh] = "cash";
+await tx(q("update financial_accounts set opening_balance=250 where id=$1", [fresh]));
+eq("unused account: opening balance can be edited", await bal(fresh), 250);
+const use = await tx((c) => move(c, { type: "money_in", to: fresh, amount: 50, source: "x" }));
+await refused("used account: opening balance raised", locked9, q("update financial_accounts set opening_balance=300 where id=$1", [fresh]));
+await refused("used account: opening balance lowered", locked9, q("update financial_accounts set opening_balance=200 where id=$1", [fresh]));
+await tx((c) => reverseTx(c, use));
+await refused("still locked after the only entry is cancelled", locked9, q("update financial_accounts set opening_balance=300 where id=$1", [fresh]));
+await tx(q("update financial_accounts set account_name='Fresh cash', opening_balance=250 where id=$1", [fresh]));
+report(true, "other fields can be edited when the balance is unchanged");
+
+for (const isolation of ["read committed", "repeatable read", "serializable"]) {
+  const busy = await account(`First entry ${isolation}`, "cash", 100);
+  const entry = tx(async () => { await move(c1, { type: "money_in", to: busy, amount: 5, source: "x" }); await c1.query("select pg_sleep(0.4)"); }, c1);
+  const edit = new Promise((go) => setTimeout(go, 100)).then(() => tx(() => c2.query("update financial_accounts set opening_balance=999 where id=$1", [busy]), c2, isolation));
+  const r = await Promise.allSettled([entry, edit]);
+  eq(`${isolation}: balance edit during the first entry is refused`, `${r[0].status} ${r[1].status}`, "fulfilled rejected");
+}
+
+async function adjust(c, { from = null, to = null, amount, reason = "Opening balance was entered wrongly", date = today }) {
+  const x = (await one(`insert into account_transactions (transaction_number, transaction_type, source_account_id, destination_account_id, transaction_date, amount, status, posted_at, description)
+     values ($1,'balance_adjustment',$2,$3,$4,$5,'posted',now(),$6) returning id`, [next("ADJ"), from, to, date, amount, reason], c)).id;
+  for (const [a2, side] of [[from, "credit"], [to, "debit"]])
+    if (a2) await c.query("insert into account_ledger_entries (transaction_id, account_id, entry_type, amount, entry_date) values ($1,$2,$3,$4,$5)", [x, a2, side, amount, date]);
+  return x;
+}
+const adjustments = async () => Number(await val("select count(*) from audit_logs where action='adjust'"));
+const beforeAudit = await adjustments();
+const up = await tx(async (c) => { await c.query("select set_config('app.admin_id', $1, true)", [admin]); return adjust(c, { to: fresh, amount: 30 }); });
+eq("adjustment upwards", await bal(fresh), 280);
+await tx((c) => adjust(c, { from: fresh, amount: 80 }));
+eq("adjustment downwards", await bal(fresh), 200);
+eq("opening balance itself is unchanged", await val("select opening_balance from financial_accounts where id=$1", [fresh]), "250.00");
+eq("each adjustment is in the audit log", (await adjustments()) - beforeAudit, 2);
+eq("audit row names the admin", await val("select admin_id from audit_logs where action='adjust' and entity_id=$1", [up]), admin);
+await refused("adjustment without a reason", /account_transactions_check/, (c) => adjust(c, { to: fresh, amount: 1, reason: null }));
+await refused("adjustment with a blank reason", /account_transactions_check/, (c) => adjust(c, { to: fresh, amount: 1, reason: "  " }));
+await refused("adjustment with two accounts", /account_transactions_check/, (c) => adjust(c, { from: fresh, to: cash, amount: 1 }));
+await refused("adjustment with no account", /account_transactions_check/, (c) => adjust(c, { amount: 1 }));
+await refused("adjustment of zero", /amount_check/, (c) => adjust(c, { to: fresh, amount: 0 }));
+await refused("adjustment below zero balance", /Insufficient balance/, (c) => adjust(c, { from: fresh, amount: 201 }));
+await refused("adjustment dated tomorrow", /future/, (c) => adjust(c, { to: fresh, amount: 1, date: tomorrow }));
+await refused("adjustment without ledger entries", /Ledger entries/, q("insert into account_transactions (transaction_number, transaction_type, destination_account_id, transaction_date, amount, status, description) values ('ADJX','balance_adjustment',$1,$2,1,'posted','x')", [fresh, today]));
+await refused("change a posted adjustment", /cannot be changed/, q("update account_transactions set amount=1 where id=$1", [up]));
+await refused("blank the reason afterwards", /account_transactions_check/, q("update account_transactions set description='' where id=$1", [up]));
+await tx((c) => reverseTx(c, up));
+eq("a cancelled adjustment is reversed", await bal(fresh), 170);
+
+section("009 report formulas");
+const rep = await account("Report", "cash", 1000);
+methodOf[rep] = "cash";
+await tx((c) => adjust(c, { to: rep, amount: 200 }));
+await tx((c) => move(c, { type: "money_in", to: rep, amount: 500, source: "x" }));
+await tx((c) => move(c, { type: "account_transfer", from: rep, to: cash, amount: 300 }));
+const flows = await one(`select coalesce(sum(l.amount) filter (where t.transaction_type<>'balance_adjustment' and l.entry_type='debit'),0) i,
+   coalesce(sum(l.amount) filter (where t.transaction_type<>'balance_adjustment' and l.entry_type='credit'),0) o,
+   coalesce(sum(case l.entry_type when 'debit' then l.amount else -l.amount end) filter (where t.transaction_type='balance_adjustment'),0) adj
+   from account_ledger_entries l join account_transactions t on t.id=l.transaction_id where l.account_id=$1`, [rep]);
+eq("money in / out / adjustments", `${flows.i} / ${flows.o} / ${flows.adj}`, "500.00 / 300.00 / 200.00");
+eq("opening + in - out + adjustments = closing", 1000 + +flows.i - +flows.o + +flows.adj, await bal(rep));
+
+const site = await id("insert into plots (customer_id, plot_code, plot_name, construction_budget) values ($1,'P9','Plot 9',500000)", [customer]);
+const labourCat = category, material = await val("select id from expense_categories where id <> $1 limit 1", [category]);
+const hand = await newWorker("W90", site);
+await tx((c) => labourDay(c, { terms: "pay_later", amount: 900, on: site, lines: [[hand, "full_day", 900]] }));
+await tx(async (c) => {
+  const e = await draftExpense(c, { party: both, terms: "pay_later", amount: 5100, on: site });
+  for (const [cat, value] of [[labourCat, 5000], [material, 100]])
+    await c.query("insert into expense_items (expense_id, category_id, item_description, quantity, unit_price) values ($1,$2,'x',1,$3)", [e, cat, value]);
+  await post(c, e);
+});
+await db.query("update expense_categories set category_type = case when id=$1 then 'labour' else 'material' end where id in ($1,$2)", [labourCat, material]);
+const homeLabour = `select coalesce((select sum(e.total_amount) from expenses e join labour_entries l on l.expense_id=e.id where e.status='posted' and e.plot_id=$1),0)
+  + coalesce((select sum(i.line_total) from expense_items i join expenses e on e.id=i.expense_id join expense_categories k on k.id=i.category_id
+     where e.status='posted' and k.category_type='labour' and e.plot_id=$1),0)`;
+eq("Home labour = attendance 900 + contractor 5000", await val(homeLabour, [site]), "5900.00");
+eq("plot spent counts each rupee once", await val("select sum(total_amount) from expenses where status='posted' and plot_id=$1", [site]), "6000.00");
+const week = async (d) => val("select to_char(date_trunc('week', $1::date),'Dy DD Mon') || ' - ' || to_char(date_trunc('week', $1::date) + interval '6 days','Dy DD Mon')", [d]);
+eq("week runs Monday to Sunday", await week("2026-12-20"), "Mon 14 Dec - Sun 20 Dec");
+const fy = (d) => val("select to_char(($1::date - interval '3 months'),'YYYY')", [d]);
+eq("financial year of 31 March / 1 April", `${await fy("2027-03-31")} ${await fy("2027-04-01")}`, "2026 2027");
+
+for (const fn of ["supplier_outstanding(uuid)", "complete_supplier_reminders(uuid)"]) {
+  eq(`anon cannot call ${fn}`, await val("select has_function_privilege('anon', $1, 'execute')", ["public." + fn]), false);
+}
 
 // ---- 7. whole-database consistency ----------------------------------------------------------
 section("Final consistency");

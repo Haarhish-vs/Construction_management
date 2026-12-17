@@ -1,7 +1,7 @@
 # Migration strategy
 
 Status: `002` to `008` are applied to the live database and verified (2026-12-18). Stage 2 is complete.
-The admin account is in `admin_users`; the duplicate `admins` table was removed by `004`.
+`009` (Stage 3) is applied and verified too. The admin account is in `admin_users`; the duplicate `admins` table was removed by `004`.
 
 ## State before tracking
 
@@ -74,3 +74,10 @@ default folder) and never connects to the live database.
 | 8 | `006`: plot workers, final estimate, opening date, date index (D4-D6, D13) | Applied 2026-12-18 (SQL Editor), verified |
 | 9 | `007`: attendance rules (D4, D7, D8) | Applied 2026-12-18 (SQL Editor), verified |
 | 10 | `008`: bill items and record locks (D10, D11) | Applied 2026-12-18 (SQL Editor), verified |
+
+## Stage 3 progress
+
+| Step | Change | Status |
+|---|---|---|
+| 1 | Financial rules and formulas (`financial_logic.md`) | Approved 2026-12-18 |
+| 2 | `009`: expense checks, payment dates, reminder completion, opening-balance lock and adjustments | Applied 2026-12-18 (SQL Editor); verified read-only: schema and checksums match the repository |

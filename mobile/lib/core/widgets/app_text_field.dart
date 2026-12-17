@@ -1,0 +1,59 @@
+import 'package:flutter/material.dart';
+
+/// A field with its label above, as on the reference screens. Passwords get a Show/Hide switch.
+class AppTextField extends StatefulWidget {
+  const AppTextField({
+    super.key,
+    required this.label,
+    this.hint,
+    this.controller,
+    this.validator,
+    this.keyboardType,
+    this.isPassword = false,
+    this.maxLines = 1,
+  });
+
+  final String label;
+  final String? hint;
+  final TextEditingController? controller;
+  final String? Function(String?)? validator;
+  final TextInputType? keyboardType;
+  final bool isPassword;
+  final int maxLines;
+
+  @override
+  State<AppTextField> createState() => _AppTextFieldState();
+}
+
+class _AppTextFieldState extends State<AppTextField> {
+  late bool _hidden = widget.isPassword;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(widget.label, style: Theme.of(context).textTheme.labelLarge),
+        const SizedBox(height: 8),
+        TextFormField(
+          controller: widget.controller,
+          validator: widget.validator,
+          keyboardType: widget.keyboardType,
+          obscureText: _hidden,
+          enableSuggestions: !widget.isPassword,
+          autocorrect: !widget.isPassword,
+          maxLines: widget.isPassword ? 1 : widget.maxLines,
+          decoration: InputDecoration(
+            hintText: widget.hint,
+            suffixIcon: widget.isPassword
+                ? TextButton(
+                    onPressed: () => setState(() => _hidden = !_hidden),
+                    child: Text(_hidden ? 'Show' : 'Hide'),
+                  )
+                : null,
+          ),
+        ),
+      ],
+    );
+  }
+}

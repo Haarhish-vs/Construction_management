@@ -155,3 +155,12 @@ From the review of the 46-page `RD Homes app screens.pdf` (page numbers in brack
 | D12 | One row only in `admin_users` | `003` | Applied |
 | D13 | Index `idx_expenses_date` on `expenses (expense_date)` | `006` | Applied |
 
+## Stage 3 findings
+
+| Finding | Resolution | Migration | Live |
+|---|---|---|---|
+| Future-dated, zero or worker-named bills were accepted | Checked when the expense is posted | `009` | Applied |
+| A payment could be dated before its bill | Refused | `009` | Applied |
+| A payment could come from an inactive account | Backend rule | - | - |
+| A used account's opening balance could be edited | Locked; audited balance adjustments | `009` | Applied |
+

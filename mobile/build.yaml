@@ -1,0 +1,7 @@
+targets:
+  $default:
+    builders:
+      drift_dev:
+        options:
+          # Keeps milliseconds, which telling "changed after it was fetched" apart needs.
+          store_date_time_values_as_text: true

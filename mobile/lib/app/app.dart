@@ -1,30 +1,39 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/config/app_config.dart';
+import '../core/theme/app_theme.dart';
+import 'router.dart';
 
-/// Root widget. Shows a placeholder launch screen until features are added.
-class App extends StatelessWidget {
+class App extends ConsumerWidget {
   const App({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
+  Widget build(BuildContext context, WidgetRef ref) {
+    return MaterialApp.router(
       title: AppConfig.appName,
-      theme: ThemeData(colorSchemeSeed: const Color(0xFF1F4E79)),
-      home: const Scaffold(
-        body: SafeArea(
-          child: Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(Icons.construction, size: 64),
-                SizedBox(height: 16),
-                Text(AppConfig.appName),
-              ],
-            ),
-          ),
-        ),
-      ),
+      theme: AppTheme.light(),
+      routerConfig: ref.watch(routerProvider),
+      debugShowCheckedModeBanner: false,
     );
   }
+}
+
+/// Shown instead of the app when it was built with unusable settings.
+class ConfigErrorApp extends StatelessWidget {
+  const ConfigErrorApp(this.message, {super.key});
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) => MaterialApp(
+    theme: AppTheme.light(),
+    home: Scaffold(
+      body: SafeArea(
+        child: Center(
+          child: Padding(padding: const EdgeInsets.all(24), child: Text(message)),
+        ),
+      ),
+    ),
+  );
 }

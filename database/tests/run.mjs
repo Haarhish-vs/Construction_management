@@ -53,14 +53,24 @@ try {
     "006_plot_workers_estimate_opening_date.sql",
     "007_attendance_rules.sql",
     "008_expense_items_and_record_locks.sql",
+    "009_stage3_financial_rules.sql",
   ]) {
     migration(name);
   }
 
-  const tests = spawnSync(process.execPath, [fileURLToPath(new URL("./integrity.test.mjs", import.meta.url))], {
-    stdio: "inherit",
-    env: { ...env, TEST_PG_PORT: PORT },
-  });
+  // --backend runs the backend's integration tests against the same database instead.
+  const backend = process.argv.includes("--backend");
+  const tests = spawnSync(
+    process.execPath,
+    backend
+      ? ["--import", "tsx", "--import", "./tests/env.ts", "--test", "--test-concurrency=1", "tests/integration/*.test.ts"]
+      : [fileURLToPath(new URL("./integrity.test.mjs", import.meta.url))],
+    {
+      stdio: "inherit",
+      cwd: backend ? fileURLToPath(new URL("../../backend/", import.meta.url)) : undefined,
+      env: { ...env, TEST_PG_PORT: PORT },
+    },
+  );
   process.exitCode = tests.status ?? 1;
 } catch (error) {
   console.error("Test setup failed:", error.stderr?.toString() || error.message);
