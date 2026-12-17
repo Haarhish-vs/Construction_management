@@ -12,6 +12,7 @@
     "start": "node dist/server.js",
     "typecheck": "tsc --noEmit",
     "db:migrate": "tsx src/services/migrate.ts",
+    "db:test": "node ../database/tests/run.mjs",
     "db:check": "tsx src/services/check-database.ts",
     "seed:admin": "tsx src/services/seed-admin.ts"
   },

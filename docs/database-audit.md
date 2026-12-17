@@ -3,12 +3,9 @@
 Date: 2026-12-18. Source: the live Supabase PostgreSQL 17.12 database, read with catalog queries and `pg_dump`.
 No schema or data was changed during the audit.
 
-**Update, 2026-12-18:** migrations `002` and `003` have since added `schema_migrations` (28 tables now) and a
-single-admin index on `admin_users`, which resolves D12. The scripts now use `admin_users`. The sections below
-describe the database as audited, before those changes.
-
-> **Update 2026-12-18:** migrations `002` to `004` have since been applied. The admin is in `admin_users`, `admins`
-> no longer exists, and there are 27 tables. The text below describes the state at the time of the audit.
+> **Update 2026-12-18:** the text below is the audit as first made, before any change. Migrations `002` to `008` are
+> applied to the live database and verified. Status of D1-D13 is in
+> [D1-D13 resolution](#d1-d13-resolution) at the end.
 
 ## Summary
 
@@ -139,3 +136,22 @@ From the review of the 46-page `RD Homes app screens.pdf` (page numbers in brack
 | D11 | Posted records can be edited or deleted (10, 15, 26) |
 | D12 | Single-admin rule missing on `admin_users` |
 | D13 | No index on `expenses(expense_date)` (8, 32) |
+
+## D1-D13 resolution
+
+| # | Resolution | Migration | Live |
+|---|---|---|---|
+| D1 | `payments.party_id` optional; `payment_kind` separates supplier, wage and direct payments | `005` | Applied |
+| D2 | `expenses.payment_terms`; the account used is on the payment | `005` | Applied |
+| D3 | `money_in` transaction type with `money_source` | `005` | Applied |
+| D4 | `labour_workers.plot_id`; attendance only on the worker's plot | `006`, `007` | Applied |
+| D5 | `plots.final_estimate`, optional | `006` | Applied |
+| D6 | `financial_accounts.opening_date`; no entry before it | `006` | Applied |
+| D7 | `wage_amount` is a stored, editable amount | `007` | Applied |
+| D8 | One attendance per worker per date, ignoring cancelled days | `007` | Applied |
+| D9 | Allocations limited to the payment, the bill and the same supplier or worker | `005` | Applied |
+| D10 | A posted bill has items and its amount is their sum | `008` | Applied |
+| D11 | Posted and cancelled records locked, including items, attendance and `TRUNCATE` | `005`, `008` | Applied |
+| D12 | One row only in `admin_users` | `003` | Applied |
+| D13 | Index `idx_expenses_date` on `expenses (expense_date)` | `006` | Applied |
+

@@ -10,6 +10,8 @@ PostgreSQL is hosted on Supabase. The backend connects with `DATABASE_URL` from 
 | `schema/live_schema_2026-12-18.sql` | Baseline snapshot of the schema that predates tracking. **Never run it on the live database.** |
 | `migrations/001_create_admins.sql` | Historical. Already applied by hand. **Never run it again**; it created the duplicate `admins` table. |
 | `migrations/002_*.sql` onwards | Tracked in `public.schema_migrations`, applied once each. |
+| `sql_editor/` | The same migrations wrapped for the Supabase SQL Editor. |
+| `tests/` | Integrity tests; `npm run db:test` in `backend/`. |
 | `seeds/` | Empty placeholders. |
 
 ## Changing the live database

@@ -1,6 +1,18 @@
 # Database backup
 
-## Latest: `2026-12-18_005857`, taken before migration 004
+## Latest: `2026-12-18_014800`, taken after migration 008 (Stage 2 complete)
+
+Checksums verified and `public` restored locally with structure and rows matching live.
+
+## `2026-12-18_013732`, taken after migration 005
+
+Checksums verified and `public` restored locally with structure and rows matching live. Base for testing `006`-`008`.
+
+## `2026-12-18_012400`, taken before migration 005
+
+Checksums verified and restored to an exact match.
+
+## `2026-12-18_005857`, taken before migration 004
 
 Checksums verified and `public` restored locally. It still contains `admins`.
 

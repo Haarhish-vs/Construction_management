@@ -1,7 +1,7 @@
 # Migration strategy
 
-Status: tracking is **in place**. `002`, `003` and `004` were applied on 2026-12-18. The admin account was created in `admin_users` on 2026-12-18. The duplicate `admins` table was removed by `004`,
-run in the Supabase SQL Editor together with its tracking row.
+Status: `002` to `008` are applied to the live database and verified (2026-12-18). Stage 2 is complete.
+The admin account is in `admin_users`; the duplicate `admins` table was removed by `004`.
 
 ## State before tracking
 
@@ -40,14 +40,23 @@ each in a transaction. It never runs `001`, and it stops if an applied file has 
 6. Get approval, apply to live, then record the version and checksum.
 7. Destructive steps (`drop`, `truncate`, type changes) go in their own file with their own approval.
 
-A runner can be a short backend script using the existing `pg` package: it applies files not yet in
-`schema_migrations` and stops if an applied file's checksum has changed.
+## Applying through the Supabase SQL Editor
+
+`database/sql_editor/run_NNN.sql` wraps a migration in one transaction with its checks and tracking row. Run one
+file at a time, as a whole, in number order, and check the result row before the next. On an error run `rollback;`
+and stop. Never edit a script or migration to get past a check.
+
+## Testing
+
+`npm run db:test` (in `backend/`) builds a throwaway local server from the baseline and the migrations and runs
+`database/tests/integrity.test.mjs` against it. It needs local PostgreSQL 17 or newer (`PG_BIN` if not in the
+default folder) and never connects to the live database.
 
 ## Building a new environment
 
 1. Start from a Supabase project, or create the roles listed in `database-backup.md` on a local server.
 2. Apply the baseline snapshot to the empty database (it includes `create schema public`, so drop the empty one first).
-3. Insert the 16 expense categories from a seed file (to be written in Stage 2; the snapshot has no rows).
+3. Insert the 16 expense categories (no seed file exists yet; the snapshot has no rows).
 4. Apply `002` and `003`, run `npm run seed:admin`, then apply `004` onwards (`004` stops if there is no active
    admin). Skip `001`: the snapshot already contains `admins`, and `004` removes it.
 
@@ -61,5 +70,7 @@ A runner can be a short backend script using the existing `pg` package: it appli
 | 4 | `seed-admin.ts` and `check-database.ts` use `admin_users` | Done |
 | 5 | Create and verify the admin (`npm run seed:admin`) | Done 2026-12-18 |
 | 6 | `004`: drop `admins` | Applied 2026-12-18 (SQL Editor), verified |
-
-Schema changes for the app screens (D1-D13 in `database-audit.md`) follow as later migrations.
+| 7 | `005`: payments and account integrity (D1-D3, D9) | Applied 2026-12-18 (SQL Editor), verified |
+| 8 | `006`: plot workers, final estimate, opening date, date index (D4-D6, D13) | Applied 2026-12-18 (SQL Editor), verified |
+| 9 | `007`: attendance rules (D4, D7, D8) | Applied 2026-12-18 (SQL Editor), verified |
+| 10 | `008`: bill items and record locks (D10, D11) | Applied 2026-12-18 (SQL Editor), verified |
