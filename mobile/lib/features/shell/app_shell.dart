@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/network/connection.dart';
 import '../../core/widgets/connection_banner.dart';
+import '../auth/auth_controller.dart';
 
 /// Bottom navigation. Each tab keeps its own page stack.
 class AppShell extends ConsumerStatefulWidget {
@@ -22,7 +23,12 @@ class _AppShellState extends ConsumerState<AppShell> {
   @override
   void initState() {
     super.initState();
-    _lifecycle = AppLifecycleListener(onResume: () => ref.read(connectionProvider.notifier).check());
+    _lifecycle = AppLifecycleListener(
+      onResume: () async {
+        await ref.read(connectionProvider.notifier).check();
+        if (mounted) await ref.read(authProvider.notifier).revalidate();
+      },
+    );
   }
 
   @override

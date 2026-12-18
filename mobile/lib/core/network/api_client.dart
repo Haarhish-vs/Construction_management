@@ -17,6 +17,7 @@ Dio createDio(
   TokenStorage tokens, {
   required Future<bool> Function() canWrite,
   void Function()? onUnreachable,
+  void Function()? onRejected,
 }) =>
     Dio(
         BaseOptions(
@@ -29,7 +30,7 @@ Dio createDio(
       )
       ..interceptors.addAll([
         WriteGuardInterceptor(canWrite),
-        AuthInterceptor(tokens),
+        AuthInterceptor(tokens, onRejected: onRejected),
         if (onUnreachable != null) ReachabilityInterceptor(onUnreachable),
       ]);
 

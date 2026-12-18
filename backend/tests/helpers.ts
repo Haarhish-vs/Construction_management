@@ -5,20 +5,45 @@ import { pino } from "pino";
 
 import { createApp } from "../src/app.js";
 import { type Env, env } from "../src/config/env.js";
+import type { AuthStore } from "../src/repositories/auth.repository.js";
+import { DashboardRepository } from "../src/repositories/dashboard.repository.js";
+import { AuthService } from "../src/services/auth.service.js";
+import { DashboardService } from "../src/services/dashboard.service.js";
+import { CustomersService } from "../src/services/customers.service.js";
 import { HealthService } from "../src/services/health.service.js";
+import { PlotsService } from "../src/services/plots.service.js";
 
 export interface StartOptions {
   env?: Partial<Env>;
   ping?: () => Promise<void>;
   routes?: Router;
+  auth?: AuthService;
 }
 
+const noAdmin: AuthStore = {
+  findByEmail: async () => undefined,
+  findById: async () => undefined,
+  recordLogin: async () => {},
+  revoke: async () => {},
+  isRevoked: async () => false,
+};
+
+/** The real auth service with a cheap bcrypt cost, over the given storage. */
+export const testAuth = (store: AuthStore, expiresIn = "1h") =>
+  new AuthService(store, { secret: env.JWT_SECRET, expiresIn, saltRounds: 4 });
+
 /** Starts the real app on a free port. */
-export async function start({ env: overrides, ping = async () => {}, routes }: StartOptions = {}) {
+export async function start({ env: overrides, ping = async () => {}, routes, auth }: StartOptions = {}) {
   const app = createApp({
     env: { ...env, ...overrides },
     logger: pino({ level: "silent" }),
-    services: { health: new HealthService({ ping }) },
+    services: {
+      health: new HealthService({ ping }),
+      auth: auth ?? testAuth(noAdmin),
+      dashboard: new DashboardService(new DashboardRepository()),
+      plots: new PlotsService(),
+      customers: new CustomersService(),
+    },
     extraRoutes: routes,
   });
   const server = app.listen(0, "127.0.0.1");

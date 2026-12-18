@@ -3,8 +3,14 @@ import { env } from "./config/env.js";
 
 import { createApp } from "./app.js";
 import { checkConnection, isTlsVerified, pool } from "./config/database.js";
+import { AuthRepository } from "./repositories/auth.repository.js";
+import { DashboardRepository } from "./repositories/dashboard.repository.js";
 import { HealthRepository } from "./repositories/health.repository.js";
+import { AuthService } from "./services/auth.service.js";
+import { DashboardService } from "./services/dashboard.service.js";
+import { CustomersService } from "./services/customers.service.js";
 import { HealthService } from "./services/health.service.js";
+import { PlotsService } from "./services/plots.service.js";
 import { logger } from "./utils/logger.js";
 import { createShutdown } from "./utils/shutdown.js";
 
@@ -22,7 +28,22 @@ if (env.NODE_ENV === "production" && !isTlsVerified()) {
   logger.warn("The database certificate is not verified. Save it as backend/supabase-ca.crt");
 }
 
-const app = createApp({ env, logger, services: { health: new HealthService(new HealthRepository()) } });
+const auth = new AuthService(new AuthRepository(), {
+  secret: env.JWT_SECRET,
+  expiresIn: env.JWT_EXPIRES_IN,
+  saltRounds: env.BCRYPT_SALT_ROUNDS,
+});
+const app = createApp({
+  env,
+  logger,
+  services: {
+    health: new HealthService(new HealthRepository()),
+    auth,
+    dashboard: new DashboardService(new DashboardRepository()),
+    plots: new PlotsService(),
+    customers: new CustomersService(),
+  },
+});
 
 const server = app.listen(env.PORT, (error) => {
   if (error) {

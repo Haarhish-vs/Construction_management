@@ -112,7 +112,17 @@ abstract final class AppTheme {
         errorBorder: outline(AppColors.danger),
         focusedErrorBorder: outline(AppColors.danger, 1.5),
       ),
-      progressIndicatorTheme: const ProgressIndicatorThemeData(color: AppColors.gold),
+      progressIndicatorTheme: const ProgressIndicatorThemeData(
+        color: AppColors.gold,
+        linearTrackColor: AppColors.border,
+      ),
+      dividerTheme: const DividerThemeData(color: AppColors.border),
+      chipTheme: ChipThemeData(
+        backgroundColor: AppColors.surface,
+        selectedColor: AppColors.gold,
+        side: const BorderSide(color: AppColors.border),
+        shape: shape,
+      ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: AppColors.navy,
         indicatorColor: Colors.transparent,

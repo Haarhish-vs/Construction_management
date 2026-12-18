@@ -1,35 +1,11 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 
-class SplashScreen extends StatefulWidget {
+/// Shown while the stored session is read. The router leaves it when that is done.
+class SplashScreen extends StatelessWidget {
   const SplashScreen({super.key});
-
-  static const duration = Duration(milliseconds: 1200);
-
-  @override
-  State<SplashScreen> createState() => _SplashScreenState();
-}
-
-class _SplashScreenState extends State<SplashScreen> {
-  late final Timer _timer;
-
-  @override
-  void initState() {
-    super.initState();
-    // The login module will decide here between the sign-in screen and home.
-    _timer = Timer(SplashScreen.duration, () => context.go('/home'));
-  }
-
-  @override
-  void dispose() {
-    _timer.cancel();
-    super.dispose();
-  }
 
   @override
   Widget build(BuildContext context) {

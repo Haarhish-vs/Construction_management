@@ -11,6 +11,10 @@ class AppTextField extends StatefulWidget {
     this.keyboardType,
     this.isPassword = false,
     this.maxLines = 1,
+    this.textInputAction,
+    this.onSubmitted,
+    this.enabled = true,
+    this.suggestions = true,
   });
 
   final String label;
@@ -20,6 +24,12 @@ class AppTextField extends StatefulWidget {
   final TextInputType? keyboardType;
   final bool isPassword;
   final int maxLines;
+  final TextInputAction? textInputAction;
+  final ValueChanged<String>? onSubmitted;
+  final bool enabled;
+
+  /// Keyboard suggestions and autocorrect. Always off for passwords.
+  final bool suggestions;
 
   @override
   State<AppTextField> createState() => _AppTextFieldState();
@@ -40,8 +50,11 @@ class _AppTextFieldState extends State<AppTextField> {
           validator: widget.validator,
           keyboardType: widget.keyboardType,
           obscureText: _hidden,
-          enableSuggestions: !widget.isPassword,
-          autocorrect: !widget.isPassword,
+          enableSuggestions: widget.suggestions && !widget.isPassword,
+          autocorrect: widget.suggestions && !widget.isPassword,
+          textInputAction: widget.textInputAction,
+          onFieldSubmitted: widget.onSubmitted,
+          enabled: widget.enabled,
           maxLines: widget.isPassword ? 1 : widget.maxLines,
           decoration: InputDecoration(
             hintText: widget.hint,

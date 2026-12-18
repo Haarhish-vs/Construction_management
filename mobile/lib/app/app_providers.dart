@@ -7,7 +7,11 @@ import '../core/network/connection.dart';
 import '../core/storage/token_storage.dart';
 import '../data/local/daos/cache_store.dart';
 import '../data/local/database/app_database.dart';
+import '../data/remote/api/auth_api.dart';
+import '../data/remote/api/customers_api.dart';
+import '../data/remote/api/dashboard_api.dart';
 import '../data/remote/api/health_api.dart';
+import '../data/remote/api/plots_api.dart';
 
 /// Overridden in `main` with the validated configuration.
 final appConfigProvider = Provider<AppConfig>((ref) => throw UnimplementedError('appConfigProvider'));
@@ -20,6 +24,7 @@ final dioProvider = Provider<Dio>((ref) {
     ref.watch(tokenStorageProvider),
     canWrite: () => ref.read(connectionProvider.notifier).ensureOnline(),
     onUnreachable: () => ref.read(connectionProvider.notifier).check(),
+    onRejected: () => ref.read(sessionRejectedProvider.notifier).add(),
   );
   ref.onDispose(dio.close);
   return dio;
@@ -49,5 +54,20 @@ final cacheStoreProvider = Provider<CacheStore>(
   (ref) => CacheStore(ref.watch(databaseProvider), serverUrl: ref.watch(appConfigProvider).apiBaseUrl),
 );
 
-/// When anything was last fetched successfully and saved on this phone.
-final lastSyncProvider = FutureProvider.autoDispose<DateTime?>((ref) => ref.watch(cacheStoreProvider).lastSyncedAt());
+final authApiProvider = Provider<AuthApi>((ref) => AuthApi(ref.watch(apiClientProvider)));
+
+final dashboardApiProvider = Provider<DashboardApi>((ref) => DashboardApi(ref.watch(apiClientProvider)));
+
+final plotsApiProvider = Provider<PlotsApi>((ref) => PlotsApi(ref.watch(apiClientProvider)));
+
+final customersApiProvider = Provider<CustomersApi>((ref) => CustomersApi(ref.watch(apiClientProvider)));
+
+/// Counts the times the server has refused the stored token, so the session can end.
+final sessionRejectedProvider = NotifierProvider<SessionRejections, int>(SessionRejections.new);
+
+class SessionRejections extends Notifier<int> {
+  @override
+  int build() => 0;
+
+  void add() => state++;
+}

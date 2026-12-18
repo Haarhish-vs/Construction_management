@@ -273,6 +273,25 @@ Nothing is counted twice: a labour day has no items and a bill has no attendance
 and unpaid labour both count once. A contractor labour bill is an item in a category whose `category_type` is
 `labour`, whoever the bill is from.
 
+The other Home figures (added with the dashboard):
+
+| Figure | Calculation |
+|---|---|
+| Money received | Σ posted "money in" by transaction date. Transfers, adjustments and opening balances are not money received |
+| Money paid out | Σ posted payments by payment date, of every kind |
+| Unpaid wages | Σ (total - paid) over posted labour days, all dates |
+| Construction progress | Simple average of `progress_percentage` over stages that are not cancelled, on plots that are not cancelled |
+| Upcoming dates | A reminder's due date; a stage not started by its planned start; a stage in progress by its planned end |
+
+A period filter applies to expenses, categories, money received and paid out, labour and recent transactions. Balances,
+supplier due, unpaid wages, plots, projects, progress and upcoming are always as of now.
+
+A cancelled entry is left out of money received and paid out altogether, from its own date. An account statement
+(4.1) still shows it with its reversal, so the two can differ for a period that contains only one of the two.
+
+A project's progress is the same average over its own plot's stages. A plot's owner is entered with the plot (name and
+phone, kept in `customers`); this adds no customer money of any kind.
+
 ### 6.2 Reports
 
 | Report | Contents |

@@ -82,6 +82,14 @@ class CacheStore {
     });
   }
 
+  /// Marks every saved copy whose name starts with [prefix] as out of date.
+  Future<void> invalidatePrefix(String prefix, DateTime at) async {
+    await _ready;
+    await (_db.update(
+      _db.syncStates,
+    )..where((s) => s.name.like('$prefix%'))).write(SyncStatesCompanion(invalidatedAt: Value(at)));
+  }
+
   /// Removes all saved data (sign-out).
   Future<void> clear() async {
     await _ready;

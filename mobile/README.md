@@ -5,9 +5,18 @@ database access. One administrator; no customer or employee login.
 
 ## Status
 
-Stage 6 (offline foundation), 2026-12-18: local database, caching repositories, connection status and the offline write
-block are in place. No login or business modules yet, and the backend has no data endpoints yet, so nothing is saved
-on the phone until the first module adds them.
+Features 1 (sign-in), 2 (dashboard), 3 (plots and projects) and 4 (customers, under Parties). Expenses, Reports,
+suppliers and workers are not built yet.
+
+Plots: list, search and filters, details, add and edit, and each plot's construction project and stages. Screens read
+saved copies when offline; every change needs the server.
+
+## Dashboard
+
+- Home shows the server's figures with a date filter; "View all" opens the paged lists.
+- Each successful reply is saved on the phone as sent. Offline, the saved copy is shown with the time it was fetched;
+  a period never fetched says it cannot be loaded.
+- Nothing is added up or recalculated on the phone.
 
 ## Run
 
@@ -31,6 +40,16 @@ dart run build_runner build
 | Production build | Copy `.env.example` to `production.env`, then `flutter build apk --release --dart-define-from-file=production.env` |
 
 Over Wi-Fi, Windows Firewall must allow incoming connections on port 5000 on a private network.
+
+## Sign-in and session
+
+- Every screen except splash and sign-in needs a session; the router enforces it for any address.
+- The token is kept in secure storage and restored at start. It is checked with `GET /auth/me`.
+- If the server cannot be reached, an unexpired session opens in view-only mode and is checked when it returns.
+- An expired or refused token returns to the sign-in screen.
+- Sign out removes the token and the saved data on the phone, and ends the token on the server when it is reachable.
+  Offline, the server copy simply expires.
+- Signing in needs a connection.
 
 ## Configuration
 
@@ -62,7 +81,7 @@ lib/
   data/remote/api/     one class per group of endpoints, and ApiListSource
   data/local/          Drift tables, database, CacheStore and the list of datasets
   data/repositories/   CachedRepository
-  features/            splash, shell, home; one folder per module
+  features/            splash, auth, shell, home; one folder per module
 ```
 
 - Flow: screen → Riverpod provider → `…Api` class → `ApiClient` → backend. Screens never use Dio directly.
@@ -71,8 +90,8 @@ lib/
   `idempotencyKey`, one per user action (`docs/financial_logic.md` 5.5).
 - Money stays text from the API to the screen; never `double`.
 - Timeouts: 10 s to connect, 20 s to send and to receive.
-- The session token is kept with `flutter_secure_storage`; Android backup is off. It is cleared on a 401.
-- Routes: `/` splash, then `/home`, `/plots`, `/expenses`, `/parties`, `/reports` in one shell.
+- The session token is kept with `flutter_secure_storage`; Android backup is off. It is cleared when the server refuses it.
+- Routes: `/` splash, `/login`, then `/home`, `/plots`, `/expenses`, `/parties`, `/reports` in one shell.
 
 ## Packages in use
 
@@ -153,7 +172,7 @@ Not cached: `admin_users`, `audit_logs`, `idempotency_keys`, `schema_migrations`
 | The connection drops | Shown as a saved copy at once |
 | `API_BASE_URL` changes | Everything saved is deleted |
 | The schema version changes, up or down | Tables are dropped and recreated |
-| Sign-out | `CacheStore.clear()`; to be connected by the login module |
+| Sign-out | Everything saved is deleted |
 
 Saved data does not expire. It stays viewable, with its time, however old it is.
 
@@ -205,6 +224,9 @@ flutter build apk --debug
 ```
 
 Offline behaviour is covered by `test/data/`, `test/core/offline_test.dart` and `test/app/`.
+
+To test sign-in against a backend with a **test** database and admin, add
+`--dart-define=TEST_EMAIL=… --dart-define=TEST_PASSWORD=…` to the command below.
 
 To test against a running backend:
 

@@ -6,18 +6,10 @@ API conventions: [`docs/api_documentation.md`](../docs/api_documentation.md).
 
 ## Status
 
-Stage 4 (backend foundation) is complete and approved, 2026-12-18. No feature modules and no login yet.
-
-| Check, last run 2026-12-18 | Result |
-|---|---|
-| `npm run typecheck`, `lint`, `build` | Pass |
-| `npm test` | 20 of 20 |
-| `npm run test:db` | 12 of 12 |
-| `npm run db:test` | 221 of 221 |
-| `npm audit` | No findings |
-| Flutter `analyze` and Android debug build | Pass (there are no Flutter tests yet) |
-
-Open before production: save the database certificate (below), and reset any secret that has been shared in chat.
+Feature 1 (admin sign-in): `POST /auth/login`, `GET /auth/me` and `POST /auth/logout` are in place.
+Feature 2 (dashboard): `GET /dashboard`, `/dashboard/transactions` and `/dashboard/upcoming`, read only. See `docs/api_documentation.md`.
+Feature 3 (plots and projects): `/plots` and `/projects`, including construction stages.
+Feature 4 (customers): `/customers`, with plot linking and archiving.
 
 ## Stopping the server
 
