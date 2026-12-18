@@ -249,7 +249,7 @@ class _Body extends ConsumerWidget {
             ),
           ],
         ]),
-        const SectionTitle('Labour'),
+        SectionTitle('Labour', onViewAll: () => context.push('/parties/labour')),
         card([
           Text(label, style: text.bodySmall),
           FigureRow('Attendance wages', amount(labour['wages'])),

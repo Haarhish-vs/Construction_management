@@ -43,7 +43,7 @@ Save in this order: draft, items, post, then any payment (**DB**).
 
 | Rule | Mark |
 |---|---|
-| Plot is required; supplier is optional | DB |
+| Plot is optional (a bill with no plot is a general company expense, migration 010); supplier is optional | DB |
 | At least one item; quantity > 0, rate >= 0 | DB |
 | `line_total = round(quantity * rate, 2)`; `total = sum(line_total)` | DB |
 | `paid_now`: paid in full by posted payments in the same operation | DB |

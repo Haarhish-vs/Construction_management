@@ -103,6 +103,8 @@ class DateField extends StatelessWidget {
     required this.value,
     required this.onChanged,
     this.noFuture = false,
+    this.noPast = false,
+    this.clearable = true,
   });
 
   final String label;
@@ -110,12 +112,21 @@ class DateField extends StatelessWidget {
   final ValueChanged<String?> onChanged;
   final bool noFuture;
 
+  /// True when only today and later can be picked. A date already in the past stays as it is until it is changed.
+  final bool noPast;
+
+  /// False for a date that must be set: it can then only be changed, not cleared.
+  final bool clearable;
+
   Future<void> _pick(BuildContext context) async {
     final last = noFuture ? DateTime.now() : DateTime(2100);
     final current = value == null ? DateTime.now() : DateTime.parse(value!);
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final first = noPast ? (current.isBefore(today) ? current : today) : DateTime(2000);
     final date = await showDatePicker(
       context: context,
-      firstDate: DateTime(2000),
+      firstDate: first,
       lastDate: last,
       initialDate: current.isAfter(last) ? last : current,
     );
@@ -132,7 +143,7 @@ class DateField extends StatelessWidget {
         onTap: () => _pick(context),
         child: InputDecorator(
           decoration: InputDecoration(
-            suffixIcon: value == null
+            suffixIcon: value == null || !clearable
                 ? const Icon(Icons.calendar_today_outlined)
                 : IconButton(tooltip: 'Clear $label', icon: const Icon(Icons.close), onPressed: () => onChanged(null)),
           ),

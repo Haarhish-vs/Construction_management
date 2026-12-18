@@ -10,6 +10,7 @@ Feature 1 (admin sign-in): `POST /auth/login`, `GET /auth/me` and `POST /auth/lo
 Feature 2 (dashboard): `GET /dashboard`, `/dashboard/transactions` and `/dashboard/upcoming`, read only. See `docs/api_documentation.md`.
 Feature 3 (plots and projects): `/plots` and `/projects`, including construction stages.
 Feature 4 (customers): `/customers`, with plot linking and archiving.
+Feature 5 (categories and materials): `/categories` and `/materials`. Nothing is deleted; switch off instead.
 
 ## Stopping the server
 
@@ -107,3 +108,43 @@ const { result } = await withTransaction(
 - `runIdempotent` applies `financial_logic.md` 5.5 and requires the same payload for a repeated key.
 - Keep amounts as text from request to SQL. `date` columns arrive as `YYYY-MM-DD` text.
 - Database rules are the last line of defence. Never work around a refusal.
+
+## Expenses
+
+`/api/v1/expenses` (see `docs/api_documentation.md`) is the first module that moves money. Bills are saved draft, items, post,
+then payment, all in one transaction inside `runIdempotent`, so a repeated request changes nothing twice. The payment
+(`payments`, `payment_allocations`, `account_transactions`, ledger entry) is written by `ExpensesRepository.pay` and
+reversed by `reversePayment` when a bill is cancelled. Summaries read posted bills by expense date and add attendance
+days by their own category; they never add a bill's labour item and the same attendance twice.
+
+## Suppliers and payments
+
+`/api/v1/suppliers` and `/api/v1/payments` (see `docs/api_documentation.md`). Suppliers reuse `parties` and
+`party_role_assignments`; payments reuse `payments`, `payment_allocations`, `account_transactions` and the ledger, so no
+migration was needed. `PaymentsService` locks the supplier (advisory lock), checks the amount against what is owed,
+allocates oldest bills first or as given, and writes the payment, allocations, account transaction and ledger entry in
+one database transaction behind an idempotency key. Cancelling uses `ExpensesRepository.reversePayment`.
+
+## Labour and attendance
+
+`/api/v1/labour` (see `docs/api_documentation.md`). Workers reuse `parties`, `party_role_assignments` and
+`labour_workers`; an attendance day is one `expenses` row with a `labour_entries` row and `labour_entry_workers` lines;
+wage payments are `payments` of kind `wage`, so no migration was needed. `LabourService` marks, posts and cancels days,
+and `createPayment` locks the worker (advisory lock) and their unpaid days, checks the amount against what is owed,
+and writes the payment, allocations, account transaction and ledger entry in one transaction behind an idempotency key.
+The triggers from migrations 005 to 010 enforce one attendance per worker per date, locked posted days, balances that
+never go below zero and the plot on every labour day. Attendance wages are the labour expense: they are counted once
+in plot spending, the dashboard and `/expenses/summary`.
+
+## Construction diary
+
+`/api/v1/diary` (see `docs/api_documentation.md`) reads and writes `daily_notes` through `DiaryService` and `DiaryRepository`.
+Not financial, so entries can be edited and deleted. No migration.
+
+## Schedules and reminders
+
+`/api/v1/schedules` (see `docs/api_documentation.md`). `SchedulesService` and `SchedulesRepository` read `public.schedules`
+(migration 011) and `public.scheduled_payments` as one feed. The repeat arithmetic (`step`, `nextAfter`, `datesBetween`) is
+plain calendar maths on `YYYY-MM-DD` and the clock helpers read Asia/Kolkata, so neither depends on the server's time zone.
+Creating and editing take an advisory lock so two requests cannot add the same schedule. Nothing here writes to a payment,
+bill or ledger table.

@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/network/connection.dart';
 import '../../core/widgets/connection_banner.dart';
 import '../auth/auth_controller.dart';
+import '../schedules/reminder_providers.dart';
 
 /// Bottom navigation. Each tab keeps its own page stack.
 class AppShell extends ConsumerStatefulWidget {
@@ -27,8 +28,16 @@ class _AppShellState extends ConsumerState<AppShell> {
       onResume: () async {
         await ref.read(connectionProvider.notifier).check();
         if (mounted) await ref.read(authProvider.notifier).revalidate();
+        // A new day, or a notification permission changed in the phone's settings: set the reminders again.
+        if (!mounted) return;
+        ref.invalidate(notificationsAllowedProvider);
+        ref.invalidate(reminderSyncProvider);
       },
     );
+    // Taps on a reminder open its schedule, also when the tap is what started the app.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) startReminderTaps(ref);
+    });
   }
 
   @override

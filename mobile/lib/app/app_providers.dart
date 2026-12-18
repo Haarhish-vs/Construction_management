@@ -8,7 +8,13 @@ import '../core/storage/token_storage.dart';
 import '../data/local/daos/cache_store.dart';
 import '../data/local/database/app_database.dart';
 import '../data/remote/api/auth_api.dart';
+import '../data/remote/api/catalog_api.dart';
 import '../data/remote/api/customers_api.dart';
+import '../data/remote/api/expenses_api.dart';
+import '../data/remote/api/diary_api.dart';
+import '../data/remote/api/schedules_api.dart';
+import '../data/remote/api/labour_api.dart';
+import '../data/remote/api/suppliers_api.dart';
 import '../data/remote/api/dashboard_api.dart';
 import '../data/remote/api/health_api.dart';
 import '../data/remote/api/plots_api.dart';
@@ -61,6 +67,18 @@ final dashboardApiProvider = Provider<DashboardApi>((ref) => DashboardApi(ref.wa
 final plotsApiProvider = Provider<PlotsApi>((ref) => PlotsApi(ref.watch(apiClientProvider)));
 
 final customersApiProvider = Provider<CustomersApi>((ref) => CustomersApi(ref.watch(apiClientProvider)));
+
+final suppliersApiProvider = Provider<SuppliersApi>((ref) => SuppliersApi(ref.watch(apiClientProvider)));
+
+final schedulesApiProvider = Provider<SchedulesApi>((ref) => SchedulesApi(ref.watch(apiClientProvider)));
+
+final diaryApiProvider = Provider<DiaryApi>((ref) => DiaryApi(ref.watch(apiClientProvider)));
+
+final labourApiProvider = Provider<LabourApi>((ref) => LabourApi(ref.watch(apiClientProvider)));
+
+final expensesApiProvider = Provider<ExpensesApi>((ref) => ExpensesApi(ref.watch(apiClientProvider)));
+
+final catalogApiProvider = Provider<CatalogApi>((ref) => CatalogApi(ref.watch(apiClientProvider)));
 
 /// Counts the times the server has refused the stored token, so the session can end.
 final sessionRejectedProvider = NotifierProvider<SessionRejections, int>(SessionRejections.new);

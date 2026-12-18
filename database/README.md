@@ -10,6 +10,7 @@ PostgreSQL is hosted on Supabase. The backend connects with `DATABASE_URL` from 
 | `schema/live_schema_2026-12-18.sql` | Baseline snapshot of the schema that predates tracking. **Never run it on the live database.** |
 | `migrations/001_create_admins.sql` | Historical. Already applied by hand. **Never run it again**; it created the duplicate `admins` table. |
 | `migrations/002_*.sql` onwards | Tracked in `public.schema_migrations`, applied once each. |
+| `migrations/010_general_expenses.sql` | Lets an expense have no plot (general company expenses) and keeps attendance days on a plot. Run `sql_editor/run_010.sql` once, by hand. |
 | `sql_editor/` | The same migrations wrapped for the Supabase SQL Editor. |
 | `tests/` | Integrity tests; `npm run db:test` in `backend/`. |
 | `seeds/` | Empty placeholders. |
@@ -55,3 +56,11 @@ The snapshot has no rows, so the 16 expense categories still need a seed file (n
 
 On such a database `002` records `001` as applied although it is not run; the snapshot already contains `admins`,
 which `004` then removes.
+
+Feature 7 (suppliers and payments) needs no migration: the existing tables and triggers already enforce the payment rules.
+
+Feature 8 (labour and attendance) needs no migration either: workers, attendance days, wages and wage payments use the existing
+`labour_workers`, `labour_entries`, `labour_entry_workers`, `expenses`, `payments` and ledger tables and their triggers.
+
+Feature 11 (schedules and reminders) needs ONE migration: `migrations/011_schedules_and_reminders.sql` adds a new table,
+`public.schedules`. Nothing existing is changed. Run `sql_editor/run_011.sql` once in the Supabase SQL Editor, after 010.

@@ -49,12 +49,17 @@ class ApiClient {
   Future<ApiResponse<T>> post<T>(String path, T Function(Object? data) parse, {Object? body, String? idempotencyKey}) =>
       _send('POST', path, parse, body: body, idempotencyKey: idempotencyKey);
 
+  Future<ApiResponse<T>> put<T>(String path, T Function(Object? data) parse, {Object? body, String? idempotencyKey}) =>
+      _send('PUT', path, parse, body: body, idempotencyKey: idempotencyKey);
+
   Future<ApiResponse<T>> patch<T>(
     String path,
     T Function(Object? data) parse, {
     Object? body,
     String? idempotencyKey,
   }) => _send('PATCH', path, parse, body: body, idempotencyKey: idempotencyKey);
+
+  Future<ApiResponse<T>> delete<T>(String path, T Function(Object? data) parse) => _send('DELETE', path, parse);
 
   Future<ApiResponse<T>> _send<T>(
     String method,

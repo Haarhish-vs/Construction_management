@@ -6,6 +6,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'app_test.dart' as app;
+import 'catalog_fakes.dart';
+import 'expense_fakes.dart';
+import 'labour_fakes.dart';
+import 'supplier_fakes.dart';
 import 'customer_fakes.dart';
 import 'plot_fakes.dart';
 import 'helpers.dart';
@@ -23,6 +27,10 @@ void main() {
     app.auth = FakeAuthApi();
     app.plotsApi = FakePlotsApi();
     app.customersApi = FakeCustomersApi();
+    app.catalogApi = FakeCatalogApi();
+    app.expensesApi = FakeExpensesApi();
+    app.suppliersApi = FakeSuppliersApi();
+    app.labourApi = FakeLabourApi();
     app.dashboard = FakeDashboardApi();
   });
 

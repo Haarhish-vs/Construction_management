@@ -18,6 +18,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'catalog_fakes.dart';
+import 'expense_fakes.dart';
+import 'diary_fakes.dart';
+import 'schedule_fakes.dart';
+import 'package:construction_management/features/schedules/reminder_providers.dart';
+import 'labour_fakes.dart';
+import 'supplier_fakes.dart';
 import 'customer_fakes.dart';
 import 'helpers.dart';
 import 'plot_fakes.dart';
@@ -34,6 +41,15 @@ late FakeAuthApi auth;
 late FakeDashboardApi dashboard;
 late FakePlotsApi plotsApi;
 late FakeCustomersApi customersApi;
+late FakeCatalogApi catalogApi;
+late FakeExpensesApi expensesApi;
+late FakeSuppliersApi suppliersApi;
+late FakeLabourApi labourApi;
+
+/// Reset for every test here; the other test files leave it as it is.
+FakeDiaryApi diaryApi = FakeDiaryApi();
+FakeSchedulesApi schedulesApi = FakeSchedulesApi();
+FakeNotificationPlatform notifications = FakeNotificationPlatform();
 
 /// Starts the app, by default with a stored session, and waits for the splash screen to finish.
 Future<void> pumpApp(
@@ -64,6 +80,13 @@ Future<void> pumpApp(
         dashboardApiProvider.overrideWithValue(dashboard),
         plotsApiProvider.overrideWithValue(plotsApi),
         customersApiProvider.overrideWithValue(customersApi),
+        catalogApiProvider.overrideWithValue(catalogApi),
+        expensesApiProvider.overrideWithValue(expensesApi),
+        suppliersApiProvider.overrideWithValue(suppliersApi),
+        labourApiProvider.overrideWithValue(labourApi),
+        diaryApiProvider.overrideWithValue(diaryApi),
+        schedulesApiProvider.overrideWithValue(schedulesApi),
+        notificationPlatformProvider.overrideWithValue(notifications),
       ],
       child: const App(),
     ),
@@ -103,6 +126,13 @@ void main() {
     dashboard = FakeDashboardApi();
     plotsApi = FakePlotsApi();
     customersApi = FakeCustomersApi();
+    catalogApi = FakeCatalogApi();
+    expensesApi = FakeExpensesApi();
+    suppliersApi = FakeSuppliersApi();
+    labourApi = FakeLabourApi();
+    diaryApi = FakeDiaryApi();
+    schedulesApi = FakeSchedulesApi();
+    notifications = FakeNotificationPlatform();
   });
 
   test('theme uses the reference colours and fonts', () {
@@ -124,11 +154,12 @@ void main() {
     await tester.tap(find.text('Parties').last);
     await tester.pumpAndSettle();
     expect(find.text('Add customer'), findsOneWidget);
-    for (final tab in ['Expenses', 'Reports']) {
-      await tester.tap(find.text(tab).last);
-      await tester.pumpAndSettle();
-      expect(find.text('$tab is not built yet.'), findsOneWidget);
-    }
+    await tester.tap(find.text('Expenses').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Add expense'), findsOneWidget);
+    await tester.tap(find.text('Reports').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Reports is not built yet.'), findsOneWidget);
   });
 
   testWidgets('the dashboard names an unreachable server and can try again', (tester) async {

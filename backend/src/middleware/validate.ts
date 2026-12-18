@@ -7,6 +7,8 @@ interface Schemas {
   body?: z.ZodType;
   params?: z.ZodType;
   query?: z.ZodType;
+  /** Header names arrive in lower case. Use z.object (not strict): other headers are always present. */
+  headers?: z.ZodType;
 }
 
 /**
@@ -17,7 +19,7 @@ export function validate(schemas: Schemas): RequestHandler {
   return (request, response, next) => {
     const input: Record<string, unknown> = {};
     const details: ErrorDetail[] = [];
-    for (const part of ["params", "query", "body"] as const) {
+    for (const part of ["params", "query", "body", "headers"] as const) {
       const schema = schemas[part];
       if (!schema) continue;
       const result = schema.safeParse(request[part] ?? {});

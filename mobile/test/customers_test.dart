@@ -6,6 +6,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'app_test.dart' as app;
+import 'catalog_fakes.dart';
+import 'expense_fakes.dart';
+import 'labour_fakes.dart';
+import 'supplier_fakes.dart';
 import 'customer_fakes.dart';
 import 'plot_fakes.dart';
 import 'plots_test.dart' show field, go, offline, tap;
@@ -16,6 +20,10 @@ void main() {
     app.dashboard = app.FakeDashboardApi();
     app.plotsApi = FakePlotsApi();
     app.customersApi = FakeCustomersApi();
+    app.catalogApi = FakeCatalogApi();
+    app.expensesApi = FakeExpensesApi();
+    app.suppliersApi = FakeSuppliersApi();
+    app.labourApi = FakeLabourApi();
   });
 
   testWidgets('the Parties tab lists customers with their plots, searches and filters', (tester) async {
@@ -32,8 +40,8 @@ void main() {
 
     await tap(tester, find.widgetWithText(ChoiceChip, 'Archived'));
     expect(find.text('No customers match.'), findsOneWidget);
-    await tap(tester, find.widgetWithText(ChoiceChip, 'Suppliers'));
-    expect(find.text('Suppliers is not built yet.'), findsOneWidget);
+    await tap(tester, find.widgetWithText(ChoiceChip, 'Workers'));
+    expect(find.text('Murugan'), findsOneWidget);
     await app.close(tester);
   });
 

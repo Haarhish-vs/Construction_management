@@ -8,6 +8,13 @@ import { DashboardRepository } from "./repositories/dashboard.repository.js";
 import { HealthRepository } from "./repositories/health.repository.js";
 import { AuthService } from "./services/auth.service.js";
 import { DashboardService } from "./services/dashboard.service.js";
+import { CatalogService } from "./services/catalog.service.js";
+import { ExpensesService } from "./services/expenses.service.js";
+import { DiaryService } from "./services/diary.service.js";
+import { SchedulesService } from "./services/schedules.service.js";
+import { LabourService } from "./services/labour.service.js";
+import { PaymentsService } from "./services/payments.service.js";
+import { SuppliersService } from "./services/suppliers.service.js";
 import { CustomersService } from "./services/customers.service.js";
 import { HealthService } from "./services/health.service.js";
 import { PlotsService } from "./services/plots.service.js";
@@ -42,6 +49,13 @@ const app = createApp({
     dashboard: new DashboardService(new DashboardRepository()),
     plots: new PlotsService(),
     customers: new CustomersService(),
+    catalog: new CatalogService(),
+    expenses: new ExpensesService(),
+    suppliers: new SuppliersService(),
+    payments: new PaymentsService(),
+    diary: new DiaryService(),
+    labour: new LabourService(),
+    schedules: new SchedulesService(),
   },
 });
 

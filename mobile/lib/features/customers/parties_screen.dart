@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
+import '../labour/workers_view.dart';
+import '../suppliers/suppliers_view.dart';
 import 'customers_view.dart';
 
-/// The Parties tab of the reference screens. Only Customers is built; suppliers and workers come later.
+/// The Parties tab of the reference screens. Customers, Suppliers and Workers.
 class PartiesScreen extends StatefulWidget {
   const PartiesScreen({super.key});
 
@@ -30,7 +32,13 @@ class _PartiesScreenState extends State<PartiesScreen> {
               ],
             ),
           ),
-          Expanded(child: _tab == 'Customers' ? const CustomersView() : Center(child: Text('$_tab is not built yet.'))),
+          Expanded(
+            child: switch (_tab) {
+              'Customers' => const CustomersView(),
+              'Suppliers' => const SuppliersView(),
+              _ => const WorkersView(),
+            },
+          ),
         ],
       ),
     );

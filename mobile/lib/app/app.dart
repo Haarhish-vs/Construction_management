@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/config/app_config.dart';
 import '../core/theme/app_theme.dart';
+import '../features/schedules/reminder_providers.dart';
 import 'router.dart';
 
 class App extends ConsumerWidget {
@@ -10,6 +11,8 @@ class App extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // Lives as long as the app, not as long as one screen, so reminders follow every change to the schedules.
+    ref.watch(reminderSyncProvider);
     return MaterialApp.router(
       title: AppConfig.appName,
       theme: AppTheme.light(),

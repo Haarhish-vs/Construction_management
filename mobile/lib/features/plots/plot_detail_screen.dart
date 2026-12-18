@@ -83,6 +83,26 @@ class _Body extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
       children: [
         _SpentCard(detail),
+        const SizedBox(height: 8),
+        AppButton.secondary(
+          label: 'Expenses of this plot',
+          onPressed: () => context.push('/plots/${detail.plot.id}/expenses'),
+        ),
+        const SizedBox(height: 8),
+        AppButton.secondary(
+          label: 'Labour of this plot',
+          onPressed: () => context.push('/plots/${detail.plot.id}/labour'),
+        ),
+        const SizedBox(height: 8),
+        AppButton.secondary(
+          label: 'Diary of this plot',
+          onPressed: () => context.push('/plots/${detail.plot.id}/diary'),
+        ),
+        const SizedBox(height: 8),
+        AppButton.secondary(
+          label: 'Schedules of this plot',
+          onPressed: () => context.push('/plots/${detail.plot.id}/schedules'),
+        ),
         title('Spending by category'),
         card([
           if (detail.categories.isEmpty) const Text('Nothing spent on this plot yet.'),

@@ -6,6 +6,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'app_test.dart' as app;
+import 'catalog_fakes.dart';
+import 'expense_fakes.dart';
+import 'labour_fakes.dart';
+import 'supplier_fakes.dart';
 import 'customer_fakes.dart';
 import 'plot_fakes.dart';
 
@@ -35,6 +39,10 @@ void main() {
     app.dashboard = app.FakeDashboardApi();
     app.plotsApi = FakePlotsApi();
     app.customersApi = FakeCustomersApi();
+    app.catalogApi = FakeCatalogApi();
+    app.expensesApi = FakeExpensesApi();
+    app.suppliersApi = FakeSuppliersApi();
+    app.labourApi = FakeLabourApi();
   });
 
   testWidgets('the list shows plots, and search and filters ask the server', (tester) async {
@@ -70,7 +78,9 @@ void main() {
 
   testWidgets('details show the money, the project and its stages', (tester) async {
     await app.pumpApp(tester, app.up);
+    tester.view.physicalSize = const Size(412, 1500);
     await go(tester, '/plots/a');
+    expect(find.text('Labour of this plot'), findsOneWidget);
     for (final text in [
       'Left ₹4,14,000',
       '17% of the budget used',
@@ -168,6 +178,7 @@ void main() {
     expect(find.text('Plot 5'), findsWidgets);
     expect(find.text('Plot 7'), findsNothing);
 
+    tester.view.physicalSize = const Size(412, 1600);
     await go(tester, '/plots/a');
     expect(find.text('Kumar house'), findsOneWidget);
     final edit = tester.widget<AppButton>(find.widgetWithText(AppButton, 'Edit project'));

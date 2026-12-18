@@ -203,3 +203,259 @@ All need a token. Identity, contact details and plots only: there is no customer
 | Tracing | `X-Request-Id` is returned on every response |
 | Versioning | Breaking changes get a new prefix (`/api/v2`) |
 | Corrections | Posted records are cancelled, not deleted: no `DELETE` for money records |
+
+## Categories and materials
+
+All need a token. The master lists for expenses. Nothing is deleted: switch a category or material off instead, and
+old bills keep their own category, material and unit. No schema change is needed. `database/seeds/expense_categories.sql`
+adds the 16 starting categories (run once, by hand, in the SQL Editor); categories are shared, so every plot offers them.
+Expense lines (Feature 6) store `category_id`, so plot and overall reports can filter and total by category, and the
+list is read from `GET /categories`, never hard-coded in the app.
+
+| Method and path | Purpose |
+|---|---|
+| `GET /categories` | Paged. `search`, `status` = `all` (default), `active`, `inactive`, `type` = `material`, `labour`, `other` |
+| `POST /categories` | `{name, type}` |
+| `GET /categories/:id` | One category |
+| `PATCH /categories/:id` | `name`, `type`, `isActive` |
+| `GET /materials` | Paged. `search` (also matches category), `status`, `categoryId` |
+| `POST /materials` | `{name, categoryId, unit?}` |
+| `GET /materials/units` | Units in use plus the usual ones, for suggestions |
+| `GET /materials/:id` | One material |
+| `PATCH /materials/:id` | `name`, `categoryId`, `unit`, `isActive` |
+
+- **Category:** `id`, `name`, `type`, `isActive`, `isSystem`, `displayOrder`, `materialCount`, `usedCount` (bill lines using it).
+- **Material:** `id`, `name`, `categoryId`, `categoryName`, `categoryActive`, `unit`, `isActive`, `usedCount`.
+- **Rules:** names are unique ignoring capitals (materials within their category). A category used on bills cannot change
+  type; one with materials cannot become labour. Materials cannot go under labour or inactive categories.
+- **Errors:** `400 VALIDATION_ERROR`, `401 UNAUTHORIZED`, `404 NOT_FOUND`, `409 DUPLICATE`, `422 RULE_VIOLATION`.
+
+## Expenses
+
+All need a token. Every write also needs an `Idempotency-Key` header (any unique text, up to 100 characters): the same
+key with the same body returns the first result and changes nothing twice; the same key with a different body is
+`409 IDEMPOTENCY_KEY_REUSED`. A bill belongs to a plot, or to the company when `plotId` is `null` (migration 010).
+Reports use the **expense date**, count **posted** bills (paid or not) and leave out drafts and cancelled bills.
+
+| Method and path | Purpose |
+|---|---|
+| `GET /expenses` | Paged. `status` = `posted` (default), `draft`, `reversed`, `all`; `plotId` (an id, or `general` for company bills), `categoryId`, `materialId`, `partyId`, `paymentTerms`, `from`, `to`, `search` |
+| `GET /expenses/summary` | Totals (all, today, this month, `from`..`to`), `byCategory` (all categories, zeros included), `byMaterial`, and `byPlot` (only when no `plotId` is given). Same `plotId`, `from`, `to` |
+| `GET /expenses/options` | Accounts with their balance and the suppliers, for the form |
+| `POST /expenses` | Create. `action` = `post` (default) or `draft` |
+| `GET /expenses/:id` | Bill, items, payments, balance and payment status |
+| `PATCH /expenses/:id` | Draft: any field and the items. Posted: only `description`, `invoiceNumber`, `invoiceDate`, `notes` |
+| `POST /expenses/:id/post` | Post a draft. `paid_now` bills need `accountId` (and `paymentMethod` for a bank account) |
+| `POST /expenses/:id/cancel` | Cancel a posted bill; a paid-now payment is reversed and the money returns to the account |
+| `DELETE /expenses/:id` | Delete a **draft** only |
+
+Create example:
+
+```json
+{
+  "plotId": null,
+  "expenseDate": "2026-12-18",
+  "description": "Cement for slab",
+  "paymentTerms": "paid_now",
+  "accountId": "<account id>",
+  "items": [{ "categoryId": "<Cement id>", "quantity": "2.5", "unit": "bags", "rate": "100.10" }],
+  "action": "post"
+}
+```
+
+- **Totals:** `lineTotal = round(quantity x rate, 2)`; `total` = sum of the line totals (2.5 x 100.10 = 250.25).
+- **Paid now:** posted, then paid in full from `accountId` on the bill date. **Pay later:** a supplier is required and the
+  bill stays unpaid (`paymentStatus` = `unpaid`, `balance` = total) until Feature 7 records supplier payments.
+- **Labour:** attendance days already count under their category in the summaries; a bill never repeats them, so wages
+  are not counted twice. A labour day with attendance must belong to a plot.
+- **Category amount on a list:** with `categoryId`, each row's `amount` is that category's share of the bill.
+- **Quantities** are never added across units: the material summary lists one quantity per unit.
+- **Errors:** `400 VALIDATION_ERROR` (including a missing `Idempotency-Key`), `401 UNAUTHORIZED`, `404 NOT_FOUND`,
+  `409 IDEMPOTENCY_KEY_REUSED`, `422 RULE_VIOLATION` (for example "Insufficient balance in account ...", a future date,
+  a supplier that is not a supplier, a posted bill that is edited beyond its text, a pay-later bill with payments cancelled).
+
+
+## Suppliers and payments
+
+Suppliers and contractors are `parties` with a supplier or contractor role. Workers and customers never appear here.
+Outstanding = posted bills minus the allocations of posted payments, so it counts pay-later bills and a paid-now bill's
+own payment, and ignores drafts and cancelled bills or payments. Money is text with two decimals. Every write needs an
+`Idempotency-Key` header: the same key and body returns the first result, the same key with a different body is
+`409 IDEMPOTENCY_KEY_REUSED`.
+
+| Method and path | Purpose |
+|---|---|
+| `GET /suppliers?page&limit&search&status=active|inactive|all&owing=true&sort=name|outstanding` | List with `meta.due` (total owed) and `meta.owing` (suppliers owed money) |
+| `POST /suppliers` | Add: `name`, optional `phone`, `alternatePhone`, `email`, `address`, `notes`, `role` (`supplier` or `contractor`) |
+| `GET /suppliers/:id` | Details with `billed`, `paid`, `outstanding`, `billCount` |
+| `PATCH /suppliers/:id` | Edit, including `isActive`. Suppliers are switched off, never deleted |
+| `GET /suppliers/:id/bills?state=open|paid|all&from&to&page&limit` | Bills with `paid`, `balance`, `paymentStatus` (`unpaid`, `part_paid`, `paid`); `meta.outstanding` |
+| `GET /suppliers/:id/payments?status=posted|reversed|all&from&to&page` | Payment history of one supplier |
+| `GET /payments?supplierId&accountId&status&from&to&search&page` | All payments; the total excludes cancelled ones |
+| `GET /payments/:id` | One payment with the bills it paid (`allocations`) and its account transaction number |
+| `POST /payments` | Record a supplier payment |
+| `POST /payments/:id/cancel` | Cancel the whole payment |
+
+Record a payment:
+
+```json
+{
+  "supplierId": "6f0c...",
+  "accountId": "a41b...",
+  "amount": "5000.00",
+  "paymentDate": "2026-12-18",
+  "paymentMethod": "bank",
+  "referenceNumber": "UTR123",
+  "allocations": [
+    { "expenseId": "b1...", "amount": "4000.00" },
+    { "expenseId": "b2...", "amount": "1000.00" }
+  ]
+}
+```
+
+- **Allocations** are optional. Leave them out and the oldest posted bills are paid first. When given, they must be this
+  supplier's posted, unpaid bills, each no more than its balance, and add up to exactly `amount`.
+- **No advances:** `amount` cannot exceed what the supplier is owed (`422`, "advances are not supported").
+- **Account:** it must be active, hold enough money (`422 Insufficient balance`), and fit the method (`bank` or
+  `cheque` only from a bank account). The date cannot be in the future or before a bill it pays.
+- **Concurrency:** payments to one supplier are serialised, so two requests cannot pay the same bill twice.
+- **Cancel:** reverses every allocation and the ledger entries and puts the money back; the bills become unpaid again.
+  A payment that settled a paid-now bill cannot be cancelled on its own: cancel that bill instead. A cancelled payment
+  stays listed and cannot be cancelled again.
+- **Errors:** `400 VALIDATION_ERROR`, `401 UNAUTHORIZED`, `404 NOT_FOUND`, `409 DUPLICATE` (same name or phone),
+  `409 IDEMPOTENCY_KEY_REUSED`, `422 RULE_VIOLATION`.
+
+## Labour and attendance
+
+A worker is a `parties` row with the `worker` role plus a `labour_workers` row, and belongs to **one plot**. One
+attendance day is one posted `expenses` row (no supplier, with a plot and an expense date) plus a `labour_entries`
+row and one `labour_entry_workers` line per worker. That expense *is* the labour cost: attendance wages are never
+added again as another expense, so plot spending, the dashboard and `GET /expenses/summary` count them once.
+Money is text with two decimals; every money write needs an `Idempotency-Key` header (same key and body returns the
+first result, same key with another body is `409 IDEMPOTENCY_KEY_REUSED`). Nothing is deleted except an unposted
+draft day.
+
+| Method and path | Purpose |
+|---|---|
+| `GET /labour/summary?plotId&from&to` | Workers (`total`, `active`), `today` (full, half, absent, `notMarked`), `thisMonth`, `all`, `range`, and `byPlot` (all plots) or `byWorker` (one plot). Each block has `full`, `half`, `absent`, `days`, `wages`, `paid`, `unpaid` |
+| `GET /labour/wages?by=day|month&plotId&workerId&from&to&page` | Wages per day or month, with the running `cumulative` |
+| `GET /labour/workers?search&status=active|inactive|all&plotId&attendance=any|none&wages=any|owed&sort=name|unpaid&page&limit` | Workers with `wages`, `paid`, `unpaid`, `days`; `meta.unpaid` |
+| `POST /labour/workers` | Add: `name`, `plotId`, `dailyWage` (`0` = typed each day), optional `phone`, `address`, `skill`, `joiningDate`, `notes` |
+| `GET /labour/workers/:id`, `PATCH /labour/workers/:id` | Details; edit, including `isActive` and `plotId` |
+| `GET /labour/workers/:id/attendance?state=all|unpaid&status&from&to&page` | One worker's attendance history with `totals` |
+| `GET /labour/workers/:id/owed` | Posted days with wages still unpaid, oldest first, and the total `owed` |
+| `GET /labour/days?plotId&workerId&status&state&from&to&page` | Attendance days with counts and wages; `meta.wages`, `meta.paid` (posted days only) |
+| `POST /labour/days` | Mark a day (see below) |
+| `GET /labour/days/:id`, `PUT /labour/days/:id` | Details with workers and payments; replace a **draft** |
+| `POST /labour/days/:id/post` | Post a draft; paid-now days need `accountId` (and `paymentMethod` for bank accounts) |
+| `POST /labour/days/:id/cancel` | Cancel a posted day |
+| `DELETE /labour/days/:id` | Discard a draft |
+| `GET /labour/payments?workerId&plotId&status&from&to&page`, `GET /labour/payments/:id` | Wage payments with the days they paid |
+| `POST /labour/payments` | Pay a worker's wages, or a whole day |
+| `POST /labour/payments/:id/cancel` | Cancel a wage payment |
+
+Mark a day:
+
+```json
+{
+  "plotId": "6f0c...",
+  "date": "2026-12-18",
+  "paymentTerms": "pay_later",
+  "action": "post",
+  "lines": [
+    { "workerId": "w1...", "status": "full_day" },
+    { "workerId": "w2...", "status": "half_day" },
+    { "workerId": "w3...", "status": "full_day", "wage": "650" },
+    { "workerId": "w4...", "status": "absent" }
+  ]
+}
+```
+
+Pay wages (a worker, oldest days first or as allocated) or a whole day:
+
+```json
+{ "workerId": "w1...", "accountId": "a41b...", "amount": "1000.00",
+  "allocations": [ { "expenseId": "d1...", "amount": "800.00" }, { "expenseId": "d2...", "amount": "200.00" } ] }
+{ "dayId": "d1...", "accountId": "a41b..." }
+```
+
+**Wage calculation.** The server works every wage out; the app never adds anything up.
+- *Present* (`full_day`): the worker's usual daily wage, or the `wage` typed for that day. A worker with no usual
+  wage (`dailyWage` `0`) needs the wage typed.
+- *Half day*: half the usual wage, rounded half up to the paisa (usual ₹701 gives ₹350.50; ₹705.50 gives ₹352.75),
+  or the typed `wage`. *Absent*: always `0.00`; a typed wage is refused.
+- The wage actually used is stored on the line (`wage`) with the usual wage then (`rate`), so a later change to a
+  worker's usual wage never changes an old day. The day's total is the sum of its lines.
+- *Unpaid* for a worker = their posted wages minus their posted payments. A paid-now day is paid whole when posted.
+- Example: Murugan (usual ₹800) present, Selvi (usual ₹700) half day, Kumar absent = ₹800 + ₹350 + ₹0 = ₹1,150.
+  Paying Murugan ₹1,000 while he is owed ₹800 on 15 Dec and ₹800 on 18 Dec pays ₹800 and ₹200; ₹600 is still owed.
+
+**Rules**
+- One attendance per worker per date (`422`, "already marked"); attendance must be on the worker's own plot, the
+  worker must be active, and the date cannot be in the future.
+- A **posted** day is final: its attendance and wages cannot be edited or deleted. Correct it by cancelling the day
+  and marking it again. A pay-later day with active wage payments must have those payments cancelled first; cancelling
+  a paid-now day also reverses its payment and puts the money back.
+- A worker cannot change plot once they have attendance (`422`): add them again on the other plot.
+- **Payments:** the amount cannot exceed what is owed (`422`, "advances are not supported"), allocations must be this
+  worker's posted unpaid days and add up exactly, the account must be active, hold enough money
+  (`422 Insufficient balance`) and fit the method, and the date cannot be in the future or before a day it pays.
+  Payments to one worker are serialised, so two requests cannot pay the same wage twice. A payment that settled a
+  paid-now day is undone by cancelling that day.
+- **Errors:** `400 VALIDATION_ERROR`, `401 UNAUTHORIZED`, `404 NOT_FOUND`, `409 DUPLICATE` (same name or phone on the
+  plot), `409 IDEMPOTENCY_KEY_REUSED`, `422 RULE_VIOLATION`.
+
+## Construction diary
+
+Plain-text notes per plot and day, stored in `daily_notes` (no migration needed). No money, no files. Always for a plot;
+an entry can be edited or deleted at any time. The plot of an entry cannot change.
+
+| Method and path | Purpose |
+|---|---|
+| `GET /diary?plotId&from&to&search&page&limit` | Entries newest day first; `meta.total` |
+| `POST /diary` | `plotId`, `date`, and at least one of `title`, `workCompleted`, `issues`, `nextDayPlan`, `notes` |
+| `GET /diary/:id` | One entry with `plotName`, `plotStatus`, `createdAt`, `updatedAt` |
+| `PATCH /diary/:id` | Any of `date` and the text fields; `null` or `""` clears a field; the entry must still say something |
+| `DELETE /diary/:id` | Removes the entry for good |
+
+Rules: the date cannot be in the future (India time); a cancelled plot takes no new entries (`422`) but its old entries can
+be read and corrected; unknown plot `404`; unknown fields `400`; text is trimmed, empty text is stored as nothing.
+
+## Schedules and reminders
+
+The admin's own tasks, site visits, inspections and construction activities (table `schedules`, migration 011), plus the
+supplier payment reminders that already exist in `scheduled_payments`, read together as one list. A schedule never pays,
+posts or changes any financial record, and a supplier reminder is settled only by the existing rule that marks it paid
+when the supplier's bills are paid. Nothing is deleted: a schedule is cancelled. `construction_schedules` (the construction
+stages of a project) is not used here.
+
+Dates and times are the wall clock in India (Asia/Kolkata): `dueDate` is `YYYY-MM-DD` and `dueTime` is `HH:MM`, or `null` for
+an all-day schedule. "Today" and "overdue" are decided on the India clock. A repeating schedule is **one** row: completing it
+moves `dueDate` to the next date (and records `lastCompletedOn`), so no copy is made.
+
+| Method and path | Purpose |
+|---|---|
+| `GET /schedules?view&kind&plotId&priority&from&to&search&page&limit` | `view` is `upcoming`, `overdue`, `completed`, `cancelled` or `all`; `plotId` may be `general`; `kind` may be `supplier_due`; `meta.total` |
+| `GET /schedules/summary` | `overdue`, `dueToday`, `thisWeek`, `upcoming`, `completed`, `highPriority`, `asOf`, `time` |
+| `GET /schedules/occurrences?from&to&plotId` | Every date in the range (at most 93 days) with something on it, repeats expanded, for the calendar and phone reminders |
+| `POST /schedules` | `title`, `dueDate` (not in the past); optional `kind`, `plotId`, `description`, `dueTime`, `priority`, `recurrence`, `recurrenceUntil`, `remindBeforeMinutes` |
+| `GET /schedules/:id` | A schedule or a supplier reminder |
+| `PATCH /schedules/:id` | Edit a pending schedule (or a reminder's `amount`, `dueDate`, `description`) |
+| `POST /schedules/:id/reschedule` | `{dueDate, dueTime?}` |
+| `POST /schedules/:id/complete` | Done; a repeat moves to its next date; a supplier reminder is refused (it is settled automatically) |
+| `POST /schedules/:id/cancel` | Cancels a schedule, a whole repeat, or a supplier reminder |
+| `POST /schedules/supplier-reminders` | `{supplierId, amount, dueDate, description?}`; reminds only, never pays |
+
+Item fields: `source` (`schedule` or `supplier`), `kind` (`construction_activity`, `site_visit`, `inspection`, `task`,
+`supplier_due`), `status` (`pending`, `completed`, `cancelled`), `state` (`overdue`, `today`, `upcoming`, `completed`,
+`cancelled`), `priority` (`low`, `normal`, `high`), `recurrence` (`none`, `daily`, `weekly`, `monthly`), `plotId`/`plotName`
+(`null` = general), `amount`, `supplierId`, `supplierName`, `auto` (settled by the database).
+
+**Repeats.** A monthly schedule keeps its day of the month, or the last day of a shorter month (31 Jan, 28 Feb, 31 Mar). Done
+early, the next date follows its own date; done late, it follows today, on the same weekday or day of the month. When the
+next date would pass `recurrenceUntil`, completing it completes the schedule.
+
+**Rules.** The same title, plot, kind, date and time cannot be pending twice (`409`); the same supplier, amount and date
+cannot have two open reminders (`409`). A cancelled plot takes no new schedules (`422`). Completed and cancelled schedules
+cannot be changed (`422`). Dates in the past are refused on create and reschedule (`400`), but an overdue schedule can be
+edited without moving its date.

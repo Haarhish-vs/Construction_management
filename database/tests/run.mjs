@@ -54,6 +54,8 @@ try {
     "007_attendance_rules.sql",
     "008_expense_items_and_record_locks.sql",
     "009_stage3_financial_rules.sql",
+    "010_general_expenses.sql",
+    "011_schedules_and_reminders.sql",
   ]) {
     migration(name);
   }

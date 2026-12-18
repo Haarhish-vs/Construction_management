@@ -9,6 +9,13 @@ import type { AuthStore } from "../src/repositories/auth.repository.js";
 import { DashboardRepository } from "../src/repositories/dashboard.repository.js";
 import { AuthService } from "../src/services/auth.service.js";
 import { DashboardService } from "../src/services/dashboard.service.js";
+import { CatalogService } from "../src/services/catalog.service.js";
+import { ExpensesService } from "../src/services/expenses.service.js";
+import { DiaryService } from "../src/services/diary.service.js";
+import { SchedulesService } from "../src/services/schedules.service.js";
+import { LabourService } from "../src/services/labour.service.js";
+import { PaymentsService } from "../src/services/payments.service.js";
+import { SuppliersService } from "../src/services/suppliers.service.js";
 import { CustomersService } from "../src/services/customers.service.js";
 import { HealthService } from "../src/services/health.service.js";
 import { PlotsService } from "../src/services/plots.service.js";
@@ -43,6 +50,13 @@ export async function start({ env: overrides, ping = async () => {}, routes, aut
       dashboard: new DashboardService(new DashboardRepository()),
       plots: new PlotsService(),
       customers: new CustomersService(),
+      catalog: new CatalogService(),
+      expenses: new ExpensesService(),
+      suppliers: new SuppliersService(),
+      payments: new PaymentsService(),
+      diary: new DiaryService(),
+      labour: new LabourService(),
+      schedules: new SchedulesService(),
     },
     extraRoutes: routes,
   });

@@ -5,8 +5,7 @@ database access. One administrator; no customer or employee login.
 
 ## Status
 
-Features 1 (sign-in), 2 (dashboard), 3 (plots and projects) and 4 (customers, under Parties). Expenses, Reports,
-suppliers and workers are not built yet.
+Features 1 (sign-in), 2 (dashboard), 3 (plots and projects), 4 (customers, under Parties), 5 (categories and materials, in the account menu), 6 (expenses), 7 (suppliers and payments, under Parties) and 8 (labour and attendance: Parties, Workers). Reports are not built yet.
 
 Plots: list, search and filters, details, add and edit, and each plot's construction project and stages. Screens read
 saved copies when offline; every change needs the server.
@@ -233,3 +232,54 @@ To test against a running backend:
 ```powershell
 flutter test test/connectivity --dart-define=CONNECT_URL=http://127.0.0.1:5000/api/v1
 ```
+
+## Expenses
+
+`lib/features/expenses/` holds the Expenses tab, a plot's own expenses (`/plots/:id/expenses`), the add and edit form and
+the detail screen. Lists, summaries and an opened bill are cached through Drift so they can be read offline with a "Saved
+copy" or "Out of date" line; creating, editing, posting and cancelling need the server and are never queued.
+Categories and materials come from the server, not from the app.
+
+## Suppliers and payments
+
+- Parties has Suppliers beside Customers. A supplier shows what is owed, its bills and its payments; "Record payment"
+  proposes the oldest bills first, and the split can be changed as long as every rupee goes to a bill and no bill is
+  paid beyond its balance. Payment history is under the supplier list.
+- Saved copies of suppliers, bills and payments are shown offline with their time. Recording and cancelling payments,
+  and adding or editing suppliers, need the server and are never queued.
+- The phone adds nothing up: owed, paid and balances are the server's figures.
+
+## Labour and attendance
+
+- Parties has Workers beside Suppliers and Customers: a list with search, status, plot and "wages owed" filters, and a
+  Labour dashboard (workers, today's attendance, wages paid and unpaid, plot-wise comparison, today / this month /
+  custom dates). The Home Labour section and a plot's "Labour of this plot" open the same dashboard.
+- A worker belongs to one plot (Add worker, or "Assign an existing worker" on the plot's labour page). A worker keeps
+  their plot once marked on a day.
+- Mark attendance: pick the plot and date, mark each worker Present, Half day or Absent, and save a draft or post.
+  The usual wage is used unless a wage is typed; workers with no usual wage need it typed. Wages are worked out by the
+  server. A posted day is final: cancel it and mark it again to correct it.
+- Wages can be paid per worker ("Pay wages", oldest days first, split can be changed) or for a whole day. Payments can
+  be cancelled, never edited. Attendance days, daily and monthly wages and payments have their own lists.
+- Saved copies are shown offline with their time and an "Out of date" line when something changed. Every write needs
+  the server and is never queued.
+
+## Construction diary
+
+Account menu, then Construction diary: entries grouped by day with Today / This month / custom dates, plot filter and text
+search. A plot's page has "Diary of this plot". Add, edit and delete need the server; saved pages show offline with their time.
+
+## Schedules and reminders
+
+Account menu, then Schedules and reminders: Upcoming, Overdue, Completed, Cancelled and a Calendar, with search and kind,
+priority and plot filters. A plot's page has "Schedules of this plot". Add, edit, reschedule, complete and cancel need the
+server; saved pages show offline with their time. Supplier payment reminders can be added there too: they only remind and
+never pay.
+
+Reminders are Android local notifications (flutter_local_notifications), set in the Asia/Kolkata zone, 9:00 for all-day
+schedules, optionally earlier by 15 minutes, 1 hour or 1 day. The app puts the next 60 days (at most 60 reminders) on the
+phone each time the schedules are fetched or read from the saved copy, with an id made from the schedule and its date, so a
+reminder is never doubled and cancelled, finished or moved ones are removed. Signing out removes them all. They are set with
+`inexactAllowWhileIdle`, so they may arrive a few minutes late but need no special alarm permission. Android 13 and later
+asks for the notification permission; a banner on the schedules screen asks again or opens the phone's settings. Tapping a
+reminder opens its schedule, also when the tap starts the app.
