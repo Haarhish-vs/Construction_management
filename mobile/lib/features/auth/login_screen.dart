@@ -158,7 +158,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           const Spacer(),
                           const SizedBox(height: 24),
                           Text(
-                            'Private app of RD Construction & Promoters\nSign-in needs an internet connection',
+                            'Private app of RD Homes\nSign-in needs an internet connection',
                             textAlign: TextAlign.center,
                             style: text.bodySmall,
                           ),

@@ -13,7 +13,7 @@ class ConfigException implements Exception {
 class AppConfig {
   const AppConfig._(this.environment, this.apiBaseUrl);
 
-  static const String appName = 'RD Construction Management';
+  static const String appName = 'RD Homes';
 
   /// The development machine, as seen from the Android emulator.
   static const String emulatorApiUrl = 'http://10.0.2.2:5000/api/v1';
