@@ -3,6 +3,14 @@
 Date: 2026-12-18. Source: the live Supabase PostgreSQL 17.12 database, read with catalog queries and `pg_dump`.
 No schema or data was changed during the audit.
 
+> **Status on 2026-12-19:** this is a historical record. The duplicate `admins` table it describes was removed by
+> migration `004`; `seed-admin.ts` and `check-database.ts` now use `admin_users`, which has the single-admin rule and
+> holds the one administrator. `database/seeds/expense_categories.sql` is the only seed file; the empty seed placeholders
+> mentioned below were deleted. Migrations `002` to `011` are in `database/migrations/`; `010` and `011` are applied by
+> hand in the Supabase SQL Editor (`database/sql_editor/run_010.sql`, `run_011.sql`). Current rules are in
+> [financial_logic.md](financial_logic.md) and the table definitions in
+> [`database/schema/live_schema_2026-12-18.sql`](../database/schema/live_schema_2026-12-18.sql).
+
 > **Update 2026-12-18:** the text below is the audit as first made, before any change. Migrations `002` to `008` are
 > applied to the live database and verified. Status of D1-D13 is in
 > [D1-D13 resolution](#d1-d13-resolution) at the end.

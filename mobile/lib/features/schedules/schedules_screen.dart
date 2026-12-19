@@ -23,9 +23,12 @@ import 'schedule_widgets.dart';
 /// Schedules and reminders: a list (Upcoming, Overdue, Completed, Cancelled) or a calendar, narrowed by kind, priority,
 /// plot and text. A plot's page opens it for that plot ([plotId]).
 class SchedulesScreen extends ConsumerStatefulWidget {
-  const SchedulesScreen({super.key, this.plotId});
+  const SchedulesScreen({super.key, this.plotId, this.initialView = 'upcoming'});
 
   final String? plotId;
+
+  /// The tab shown first: `upcoming`, `overdue`, `completed`, `cancelled` or `calendar`.
+  final String initialView;
 
   @override
   ConsumerState<SchedulesScreen> createState() => _SchedulesScreenState();
@@ -37,7 +40,7 @@ class _SchedulesScreenState extends ConsumerState<SchedulesScreen> {
   String? _plotName;
   String? _kind, _priority;
   var _search = '';
-  var _view = 'upcoming';
+  late var _view = scheduleViews.containsKey(widget.initialView) ? widget.initialView : 'upcoming';
   var _pages = 1;
 
   ScheduleQuery get _query => (view: _view, kind: _kind, plotId: _plotId, priority: _priority, search: _search);

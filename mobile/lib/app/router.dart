@@ -35,12 +35,15 @@ import '../features/plots/plot_form_screen.dart';
 import '../features/plots/plots_screen.dart';
 import '../features/plots/project_form_screen.dart';
 import '../features/plots/stage_form_screen.dart';
+import '../features/reports/expense_reports_screen.dart';
+import '../features/reports/other_reports_screens.dart';
+import '../features/reports/overview_report_screen.dart';
+import '../features/reports/reports_screen.dart';
 import '../features/schedules/schedule_detail_screen.dart';
 import '../features/schedules/schedule_form_screen.dart';
 import '../features/schedules/schedules_screen.dart';
 import '../features/schedules/supplier_reminder_form_screen.dart';
 import '../features/shell/app_shell.dart';
-import '../features/shell/placeholder_screen.dart';
 import '../features/suppliers/payment_detail_screen.dart';
 import '../features/suppliers/payment_form_screen.dart';
 import '../features/suppliers/payments_screen.dart';
@@ -49,10 +52,6 @@ import '../features/suppliers/supplier_form_screen.dart';
 import '../features/splash/splash_screen.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
-  StatefulShellBranch tab(String path, GoRouterWidgetBuilder builder) => StatefulShellBranch(
-    routes: [GoRoute(path: path, builder: builder)],
-  );
-
   final authChanged = ValueNotifier(0);
   ref.listen(authProvider, (_, _) => authChanged.value++);
 
@@ -72,7 +71,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/login', builder: (context, state) => const LoginScreen()),
       GoRoute(
         path: '/schedules',
-        builder: (context, state) => const SchedulesScreen(),
+        builder: (context, state) => SchedulesScreen(initialView: state.uri.queryParameters['view'] ?? 'upcoming'),
         routes: [
           GoRoute(
             path: 'new',
@@ -331,7 +330,40 @@ final routerProvider = Provider<GoRouter>((ref) {
               ),
             ],
           ),
-          tab('/reports', (context, state) => const PlaceholderScreen(title: 'Reports')),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/reports',
+                builder: (context, state) => const ReportsScreen(),
+                routes: [
+                  GoRoute(path: 'overview', builder: (context, state) => const OverviewReportScreen()),
+                  GoRoute(
+                    path: 'expenses',
+                    builder: (context, state) =>
+                        ExpenseReportsScreen(view: state.uri.queryParameters['view'] ?? 'dates'),
+                  ),
+                  GoRoute(path: 'labour', builder: (context, state) => const LabourReportScreen()),
+                  GoRoute(path: 'suppliers', builder: (context, state) => const SupplierReportScreen()),
+                  GoRoute(
+                    path: 'accounts',
+                    builder: (context, state) => const AccountsReportScreen(),
+                    routes: [
+                      GoRoute(
+                        path: ':id',
+                        builder: (context, state) => AccountStatementScreen(
+                          id: state.pathParameters['id']!,
+                          from: state.uri.queryParameters['from'],
+                          to: state.uri.queryParameters['to'],
+                        ),
+                      ),
+                    ],
+                  ),
+                  GoRoute(path: 'progress', builder: (context, state) => const ProgressReportScreen()),
+                  GoRoute(path: 'schedules', builder: (context, state) => const SchedulesReportScreen()),
+                ],
+              ),
+            ],
+          ),
         ],
       ),
     ],

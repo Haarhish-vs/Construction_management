@@ -459,3 +459,44 @@ next date would pass `recurrenceUntil`, completing it completes the schedule.
 cannot have two open reminders (`409`). A cancelled plot takes no new schedules (`422`). Completed and cancelled schedules
 cannot be changed (`422`). Dates in the past are refused on create and reschedule (`400`), but an overdue schedule can be
 edited without moving its date.
+
+## Reports
+
+Reports only read. Each screen takes its figures from the endpoint that already owns the calculation, so no rule is
+written twice; the four endpoints below are the only ones added for reports. All follow `docs/financial_logic.md`
+(4.1 accounts, 4.2 suppliers, 4.3 wages, 4.4 spending, 6.2 reports): expenses are counted on the **expense date**, paid or
+unpaid, posted only, so cancelled bills are left out.
+
+| Report | Source |
+|---|---|
+| Overview | `GET /dashboard?period` and `GET /reports/reconciliation` |
+| Plot-wise, category-wise, material-wise, company expenses | `GET /expenses/summary?plotId&from&to` (`plotId=general` is the company) |
+| Daily and monthly expenses | `GET /reports/expenses/series?by=day|month&plotId&from&to` |
+| Labour and attendance | `GET /labour/summary` and `GET /labour/wages` |
+| Suppliers | `GET /suppliers?owing=true` |
+| Accounts | `GET /reports/accounts?from&to` and `GET /reports/accounts/:id/statement` |
+| Progress | `GET /plots` and the dashboard progress figures |
+| Schedules | `GET /schedules/summary` |
+
+New endpoints:
+- `GET /reports/expenses/series`: `{scope, total, count, items:[{period, amount, count}]}`. `period` is `YYYY-MM-DD` or
+  `YYYY-MM`; `plotId` may be a plot, `general` or left out. A daily range is at most 366 days.
+- `GET /reports/reconciliation?from&to`: overall expenses against the same expenses split into plots plus the company,
+  labour days against the wages written on their workers, supplier bills less allocated payments, posted wages less
+  payments, and the account balances against opening balances plus every ledger entry. Each `difference` is `0.00` and
+  `reconciled` is `true` when everything agrees.
+- `GET /reports/accounts?from&to`: for each account `opening`, `moneyIn`, `moneyOut` (both include transfers, shown
+  again as `transferIn` and `transferOut`), `adjustments`, `closing`, `balanceAtEnd` and `balance`; `totals` leave out
+  transfers. Dates default to this month up to today.
+- `GET /reports/accounts/:id/statement?from&to&page&limit`: the entries with the balance after each, money in before
+  money out on a day; `reversal: true` marks the cancelling entry of a cancelled transaction.
+
+**Calculation examples.** Plot A has a paid-now bill of 4,000 today and a pay-later labour day of 600 two days ago; plot B an
+unpaid bill of 1,500; the company a bill of 250; and one bill of 800 that was cancelled.
+- Overall expenses = 4,000 + 600 + 1,500 + 250 = 6,350. The cancelled 800 is not counted, the unpaid 1,500 is, and the 600
+  wage day is counted once, as a labour day. Plots (6,100) + company (250) = 6,350.
+- Supplier owes 1,500 − 1,000 paid = 500. Unpaid wages = 600 − 0 = 600.
+- Cash starts at 10,000 and a month later has an adjustment of +200, 4,000 paid for the bill, 1,000 paid to the supplier and
+  1,000 transferred to the bank. Money out = 6,000 (of which 1,000 is the transfer); closing = 10,000 + 200 − 6,000 = 4,200.
+  Across all accounts the transfer is neither money in nor money out. Money that came in and was cancelled in the same
+  period is left out of both.

@@ -5,7 +5,9 @@ database access. One administrator; no customer or employee login.
 
 ## Status
 
-Features 1 (sign-in), 2 (dashboard), 3 (plots and projects), 4 (customers, under Parties), 5 (categories and materials, in the account menu), 6 (expenses), 7 (suppliers and payments, under Parties) and 8 (labour and attendance: Parties, Workers). Reports are not built yet.
+Features 1 to 12 are built: sign-in, dashboard, plots and projects, customers (Parties), categories and materials (account
+menu), expenses, suppliers and payments (Parties), labour and attendance (Parties, Workers), the construction diary and
+schedules and reminders (account menu), and the Reports tab. Details of each are in the sections below.
 
 Plots: list, search and filters, details, add and edit, and each plot's construction project and stages. Screens read
 saved copies when offline; every change needs the server.
@@ -102,9 +104,12 @@ lib/
 | `flutter_secure_storage` | Session token |
 | `drift` (with `sqlite3`, `path_provider`) | Local database |
 | `connectivity_plus` | Network changes |
-| `intl` | Sync times |
+| `intl` | Dates and sync times |
+| `table_calendar` | Calendar view of schedules |
+| `flutter_local_notifications`, `timezone` | Reminders (see Schedules and reminders). Pinned below 23: version 23 needs Android SDK 37 and Gradle plugin 9.1 |
 
-`excel`, `pdf`, `printing`, `fl_chart` and `table_calendar` (reports and feature modules) are declared but not used yet.
+Every package above is imported by the app. `excel`, `pdf`, `printing` and `fl_chart` were removed in the production
+cleanup because nothing used them.
 
 Fonts: Montserrat and Inter from [google/fonts](https://github.com/google/fonts), SIL Open Font License
 (`assets/fonts/`). Logo: `assets/images/rd_homes_logo.jpg`.
@@ -283,3 +288,12 @@ reminder is never doubled and cancelled, finished or moved ones are removed. Sig
 `inexactAllowWhileIdle`, so they may arrive a few minutes late but need no special alarm permission. Android 13 and later
 asks for the notification permission; a banner on the schedules screen asks again or opens the phone's settings. Tapping a
 reminder opens its schedule, also when the tap starts the app.
+
+## Reports
+
+The Reports tab is a hub of eleven reports: Overview, plot-wise, daily and monthly, category-wise, material-wise,
+company expenses, labour and attendance, suppliers, accounts (with each account's entries), progress, and schedules.
+They share a period filter (All time, Today, This month, Custom range) and, where it applies, a plot filter, and show
+figures and a detailed table with a total row. They are read only and work from the saved copy offline, with the time it was
+saved. Exporting to PDF or CSV is not included: the app has no safe way to hand a file to another app, because it has no
+file sharing and requests no storage permission.

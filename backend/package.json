@@ -21,7 +21,6 @@
     "check": "npm run typecheck && npm run lint && npm test && npm run test:db && npm run db:test"
   },
   "dependencies": {
-    "@supabase/supabase-js": "^2.120.1",
     "bcrypt": "^6.0.0",
     "cors": "^2.8.6",
     "dotenv": "^18.0.10",

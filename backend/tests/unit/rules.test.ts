@@ -13,8 +13,8 @@ import { calendarDate, money, notFutureDate, positiveMoney } from "../../src/val
 describe("environment", () => {
   const good = { NODE_ENV: "test", TZ: "Asia/Kolkata", DATABASE_URL: "postgresql://u@localhost/db", JWT_SECRET: "x".repeat(32) };
 
-  it("starts without the admin password or Supabase keys", () => {
-    const env = parseEnv(serverSchema, { ...good, SUPABASE_URL: "", CORS_ORIGIN: "" });
+  it("starts without the admin password", () => {
+    const env = parseEnv(serverSchema, { ...good, CORS_ORIGIN: "" });
     assert.equal(env.PORT, 5000);
     assert.equal(env.API_PREFIX, "/api/v1");
     assert.equal(env.CORS_ORIGIN, undefined);

@@ -21,6 +21,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'catalog_fakes.dart';
 import 'expense_fakes.dart';
 import 'diary_fakes.dart';
+import 'report_fakes.dart';
 import 'schedule_fakes.dart';
 import 'package:construction_management/features/schedules/reminder_providers.dart';
 import 'labour_fakes.dart';
@@ -50,6 +51,7 @@ late FakeLabourApi labourApi;
 FakeDiaryApi diaryApi = FakeDiaryApi();
 FakeSchedulesApi schedulesApi = FakeSchedulesApi();
 FakeNotificationPlatform notifications = FakeNotificationPlatform();
+FakeReportsApi reportsApi = FakeReportsApi();
 
 /// Starts the app, by default with a stored session, and waits for the splash screen to finish.
 Future<void> pumpApp(
@@ -86,6 +88,7 @@ Future<void> pumpApp(
         labourApiProvider.overrideWithValue(labourApi),
         diaryApiProvider.overrideWithValue(diaryApi),
         schedulesApiProvider.overrideWithValue(schedulesApi),
+        reportsApiProvider.overrideWithValue(reportsApi),
         notificationPlatformProvider.overrideWithValue(notifications),
       ],
       child: const App(),
@@ -133,6 +136,7 @@ void main() {
     diaryApi = FakeDiaryApi();
     schedulesApi = FakeSchedulesApi();
     notifications = FakeNotificationPlatform();
+    reportsApi = FakeReportsApi();
   });
 
   test('theme uses the reference colours and fonts', () {
@@ -159,7 +163,7 @@ void main() {
     expect(find.text('Add expense'), findsOneWidget);
     await tester.tap(find.text('Reports').last);
     await tester.pumpAndSettle();
-    expect(find.text('Reports is not built yet.'), findsOneWidget);
+    expect(find.text('Plot-wise expenses'), findsOneWidget);
   });
 
   testWidgets('the dashboard names an unreachable server and can try again', (tester) async {

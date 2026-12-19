@@ -46,7 +46,6 @@ The server stops at startup, naming the problem, if a variable is wrong or the d
 | `JWT_EXPIRES_IN` | no (`12h`) | Used by the login module |
 | `BCRYPT_SALT_ROUNDS` | no (12) | |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | `seed:admin` only | The server does not need them |
-| `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | no | Not used by the server. Never put the key in Flutter |
 
 The database connection is encrypted. To also verify the server's identity, save the certificate from Supabase
 (Database settings) as `backend/supabase-ca.crt`. Do this before production.
@@ -73,7 +72,7 @@ does not support TypeScript 7.
 src/
   server.ts        startup, connection check, graceful shutdown
   app.ts           middleware order and routes (no listening, so tests can use it)
-  config/          environment rules, connection pool, Supabase client
+  config/          environment rules, connection pool
   routes/          URL to controller; v1.ts is API version 1
   controllers/     HTTP in and out only
   services/        business operations (also the database scripts)
@@ -148,3 +147,9 @@ Not financial, so entries can be edited and deleted. No migration.
 plain calendar maths on `YYYY-MM-DD` and the clock helpers read Asia/Kolkata, so neither depends on the server's time zone.
 Creating and editing take an advisory lock so two requests cannot add the same schedule. Nothing here writes to a payment,
 bill or ledger table.
+
+## Reports
+
+`/api/v1/reports` (see `docs/api_documentation.md`) adds only what no module calculated: expenses by day or month, a
+reconciliation that works each figure out a second way from the raw tables, and the account report and statement. It
+writes nothing. The Reports screens read every other figure from the existing endpoints.
