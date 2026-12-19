@@ -18,6 +18,9 @@ class AppConfig {
   /// The development machine, as seen from the Android emulator.
   static const String emulatorApiUrl = 'http://10.0.2.2:5000/api/v1';
 
+  /// The deployed backend. Used by every production and release build unless `API_BASE_URL` says otherwise.
+  static const String productionApiUrl = 'https://construction-management-ueo3.onrender.com/api/v1';
+
   final AppEnvironment environment;
 
   /// Without a trailing slash, for example `http://10.0.2.2:5000/api/v1`.
@@ -25,7 +28,7 @@ class AppConfig {
 
   factory AppConfig.fromEnvironment() => AppConfig.parse(
     environment: const String.fromEnvironment('APP_ENV', defaultValue: 'development'),
-    apiBaseUrl: const String.fromEnvironment('API_BASE_URL', defaultValue: emulatorApiUrl),
+    apiBaseUrl: const String.fromEnvironment('API_BASE_URL'),
     releaseBuild: const bool.fromEnvironment('dart.vm.product'),
   );
 
@@ -34,7 +37,10 @@ class AppConfig {
     if (env == null) {
       throw const ConfigException('APP_ENV must be "development" or "production".');
     }
-    final url = apiBaseUrl.trim().replaceFirst(RegExp(r'/+$'), '');
+    // No address given: a production or release build talks to the deployed server, a debug build to the emulator host.
+    final given = apiBaseUrl.trim();
+    final fallback = (releaseBuild || env == AppEnvironment.production) ? productionApiUrl : emulatorApiUrl;
+    final url = (given.isEmpty ? fallback : given).replaceFirst(RegExp(r'/+$'), '');
     final uri = Uri.tryParse(url);
     if (uri == null ||
         !(uri.scheme == 'http' || uri.scheme == 'https') ||

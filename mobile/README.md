@@ -57,7 +57,7 @@ Over Wi-Fi, Windows Firewall must allow incoming connections on port 5000 on a p
 | Name | Default | Rule |
 |---|---|---|
 | `APP_ENV` | `development` | `development` or `production` |
-| `API_BASE_URL` | `http://10.0.2.2:5000/api/v1` | Ends with `/api/v1`. Production and every release build need `https` |
+| `API_BASE_URL` | Debug: `http://10.0.2.2:5000/api/v1`. Production and release: `https://construction-management-ueo3.onrender.com/api/v1` | Ends with `/api/v1`. Production and every release build need `https`, so `http`, `localhost` and `10.0.2.2` are refused there |
 
 A build with unusable settings shows a message instead of the app. These values are inside the APK and are public.
 `*.env` files are not committed.
