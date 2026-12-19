@@ -12,6 +12,7 @@ import { DashboardService } from "../src/services/dashboard.service.js";
 import { CatalogService } from "../src/services/catalog.service.js";
 import { ExpensesService } from "../src/services/expenses.service.js";
 import { DiaryService } from "../src/services/diary.service.js";
+import { AccountsService } from "../src/services/accounts.service.js";
 import { ReportsService } from "../src/services/reports.service.js";
 import { SchedulesService } from "../src/services/schedules.service.js";
 import { LabourService } from "../src/services/labour.service.js";
@@ -59,6 +60,7 @@ export async function start({ env: overrides, ping = async () => {}, routes, aut
       labour: new LabourService(),
       schedules: new SchedulesService(),
       reports: new ReportsService(),
+      accounts: new AccountsService(),
     },
     extraRoutes: routes,
   });

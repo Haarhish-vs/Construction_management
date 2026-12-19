@@ -64,8 +64,26 @@ A build with unusable settings shows a message instead of the app. These values 
 
 ## Release signing
 
-Create `android/key.properties` (not committed) with `storeFile` (path from `android/`), `storePassword`, `keyAlias`
-and `keyPassword`. **Without it a release build is signed with the debug key and must not be handed out.**
+A release build is always signed with the release key and never with the debug key: without the signing details it stops
+with an error. Create the key once, keep it safe, and back up **both** the keystore and `key.properties` somewhere private
+outside the repository. If the key is lost, an installed app can no longer be updated, only replaced.
+
+```powershell
+keytool -genkeypair -storetype PKCS12 -keystore android/upload-keystore.jks -alias rdhomes -keyalg RSA -keysize 4096 -validity 10950
+```
+
+Then create `android/key.properties`:
+
+```
+storeFile=upload-keystore.jks
+storePassword=<the password you chose>
+keyAlias=rdhomes
+keyPassword=<the same password>
+```
+
+Both files are ignored by Git. Build with `flutter build apk --release --dart-define-from-file=production.env`; the
+output is `build/app/outputs/flutter-apk/app-release.apk`. Check the signature with
+`apksigner verify --print-certs app-release.apk` (it must not say "Android Debug").
 
 ## Architecture
 
@@ -297,3 +315,11 @@ They share a period filter (All time, Today, This month, Custom range) and, wher
 figures and a detailed table with a total row. They are read only and work from the saved copy offline, with the time it was
 saved. Exporting to PDF or CSV is not included: the app has no safe way to hand a file to another app, because it has no
 file sharing and requests no storage permission.
+
+## Accounts
+
+Account menu, then Accounts (also "Manage accounts" on Home): every account with its balance from the ledger and the total;
+add, edit, switch off and on; Add money, Transfer and Adjust balance; and each account's entries with the balance after each.
+Money in, transfers and adjustments can be cancelled from the entries. Forms that pay from an account (bills paid now, supplier
+payments, wage payments) offer only active accounts and link to Add account when there is none. Marking attendance never
+needs an account. Everything here needs the server; saved copies show offline.

@@ -116,13 +116,20 @@ class StatementEntry {
       description = map['description'] as String?,
       source = map['source'] as String?,
       reversal = map['reversal'] as bool,
+      transactionId = map['transactionId'] as String,
+      status = map['status'] as String,
       balance = map['balance'] as String;
 
-  final String date, amount, number, kind, balance;
+  final String date, amount, number, kind, balance, transactionId, status;
   final String? description, source;
   final bool isMoneyIn, reversal;
 
   String get label => '${entryKindLabels[kind] ?? kind}${reversal ? ' (cancelled)' : ''}';
+
+  /// Money in, a transfer or an adjustment that is still posted can be cancelled from here. Payments are cancelled with
+  /// the bill or payment they belong to.
+  bool get canCancel =>
+      !reversal && status == 'posted' && const {'money_in', 'account_transfer', 'balance_adjustment'}.contains(kind);
 }
 
 class Statement {

@@ -13,6 +13,7 @@ import '../../core/widgets/app_text_field.dart';
 import '../../core/widgets/error_view.dart';
 import '../expenses/expense_models.dart';
 import '../expenses/expense_providers.dart';
+import '../accounts/accounts_screen.dart' show NoAccountsNote;
 import '../plots/form_widgets.dart';
 import '../plots/plot_widgets.dart';
 import 'labour_models.dart';
@@ -236,6 +237,7 @@ class _FormState extends ConsumerState<_Form> with FormSending {
               }),
               validator: (value) => value == null ? 'Required' : null,
             ),
+            if (widget.accounts.isEmpty) const NoAccountsNote(),
           ],
         ),
         if (account?.type == 'bank')

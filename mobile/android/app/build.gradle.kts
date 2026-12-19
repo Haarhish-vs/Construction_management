@@ -6,8 +6,8 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
-// Release signing details, kept out of Git. Without the file, release builds use the debug key and
-// must not be handed out.
+// Release signing details, kept out of Git (android/key.properties and the keystore it names). A release build
+// never falls back to the debug key: without these it stops with an error.
 val keyProperties = Properties().apply {
     val file = rootProject.file("key.properties")
     if (file.exists()) file.inputStream().use { load(it) }
@@ -49,7 +49,8 @@ android {
 
     buildTypes {
         release {
-            signingConfig = signingConfigs.getByName(if (keyProperties.isEmpty) "debug" else "release")
+            // Unsigned (and refused below) rather than debug-signed when the signing details are missing.
+            signingConfig = if (keyProperties.isEmpty) null else signingConfigs.getByName("release")
         }
     }
 }
@@ -66,4 +67,11 @@ flutter {
 
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
+}
+
+gradle.taskGraph.whenReady {
+    val releaseTask = allTasks.any { it.name == "assembleRelease" || it.name == "bundleRelease" || it.name == "packageRelease" }
+    if (releaseTask && keyProperties.isEmpty) {
+        throw GradleException("Release builds are signed with the release key: create android/key.properties (see mobile/README.md).")
+    }
 }

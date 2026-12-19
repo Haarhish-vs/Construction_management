@@ -21,6 +21,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'catalog_fakes.dart';
 import 'expense_fakes.dart';
 import 'diary_fakes.dart';
+import 'account_fakes.dart';
 import 'report_fakes.dart';
 import 'schedule_fakes.dart';
 import 'package:construction_management/features/schedules/reminder_providers.dart';
@@ -52,6 +53,7 @@ FakeDiaryApi diaryApi = FakeDiaryApi();
 FakeSchedulesApi schedulesApi = FakeSchedulesApi();
 FakeNotificationPlatform notifications = FakeNotificationPlatform();
 FakeReportsApi reportsApi = FakeReportsApi();
+FakeAccountsApi accountsApi = FakeAccountsApi();
 
 /// Starts the app, by default with a stored session, and waits for the splash screen to finish.
 Future<void> pumpApp(
@@ -89,6 +91,7 @@ Future<void> pumpApp(
         diaryApiProvider.overrideWithValue(diaryApi),
         schedulesApiProvider.overrideWithValue(schedulesApi),
         reportsApiProvider.overrideWithValue(reportsApi),
+        accountsApiProvider.overrideWithValue(accountsApi),
         notificationPlatformProvider.overrideWithValue(notifications),
       ],
       child: const App(),
@@ -137,6 +140,7 @@ void main() {
     schedulesApi = FakeSchedulesApi();
     notifications = FakeNotificationPlatform();
     reportsApi = FakeReportsApi();
+    accountsApi = FakeAccountsApi();
   });
 
   test('theme uses the reference colours and fonts', () {

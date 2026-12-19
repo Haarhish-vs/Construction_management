@@ -2,6 +2,10 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../features/accounts/account_detail_screen.dart';
+import '../features/accounts/account_form_screen.dart';
+import '../features/accounts/accounts_screen.dart';
+import '../features/accounts/money_forms.dart';
 import '../features/auth/auth_controller.dart';
 import '../features/auth/login_screen.dart';
 import '../features/dashboard/dashboard_list_screen.dart';
@@ -69,6 +73,35 @@ final routerProvider = Provider<GoRouter>((ref) {
     routes: [
       GoRoute(path: '/', builder: (context, state) => const SplashScreen()),
       GoRoute(path: '/login', builder: (context, state) => const LoginScreen()),
+      GoRoute(
+        path: '/accounts',
+        builder: (context, state) => const AccountsScreen(),
+        routes: [
+          GoRoute(path: 'new', builder: (context, state) => const AccountFormScreen()),
+          GoRoute(
+            path: 'money-in',
+            builder: (context, state) => MoneyInScreen(accountId: state.uri.queryParameters['accountId']),
+          ),
+          GoRoute(
+            path: 'transfer',
+            builder: (context, state) => TransferScreen(fromId: state.uri.queryParameters['from']),
+          ),
+          GoRoute(
+            path: 'adjust',
+            builder: (context, state) => AdjustmentScreen(accountId: state.uri.queryParameters['accountId']),
+          ),
+          GoRoute(
+            path: ':id',
+            builder: (context, state) => AccountDetailScreen(id: state.pathParameters['id']!),
+            routes: [
+              GoRoute(
+                path: 'edit',
+                builder: (context, state) => AccountFormScreen(id: state.pathParameters['id']),
+              ),
+            ],
+          ),
+        ],
+      ),
       GoRoute(
         path: '/schedules',
         builder: (context, state) => SchedulesScreen(initialView: state.uri.queryParameters['view'] ?? 'upcoming'),

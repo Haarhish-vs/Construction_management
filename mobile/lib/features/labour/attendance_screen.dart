@@ -88,14 +88,11 @@ class _FormState extends ConsumerState<_Form> with FormSending {
   late String? _plot = _before?.row.plotId ?? widget.startPlot;
   late String? _plotName = _before?.row.plotName;
   late String _date = _before?.row.date ?? isoDate(DateTime.now());
-  late String _terms = _before?.row.paymentTerms ?? 'pay_later';
   late String? _categoryId = _before?.row.categoryId;
   late final _description = TextEditingController(text: _before?.row.description);
   late final _notes = TextEditingController(text: _before?.notes);
   final List<_Row> _rows = [];
   String? _loadedPlot;
-  String? _account;
-  String? _method;
   String? _problem;
   String? _key;
   String? _keyPayload;
@@ -185,7 +182,8 @@ class _FormState extends ConsumerState<_Form> with FormSending {
       'categoryId': ?_categoryId,
       'description': _description.text.trim(),
       'notes': _notes.text.trim(),
-      'paymentTerms': _terms,
+      // Marking attendance only records what is owed. Paying the wages is its own step, where the account is chosen.
+      'paymentTerms': 'pay_later',
       'lines': [
         for (final row in marked)
           {
@@ -196,8 +194,6 @@ class _FormState extends ConsumerState<_Form> with FormSending {
           },
       ],
       'action': action,
-      if (action == 'post' && _terms == 'paid_now' && _account != null) 'accountId': _account,
-      if (action == 'post' && _terms == 'paid_now' && _method != null) 'paymentMethod': _method,
     };
   }
 
@@ -210,10 +206,6 @@ class _FormState extends ConsumerState<_Form> with FormSending {
       final typed = amountText(row.wage.text);
       if (typed != null && !_amountShape.hasMatch(typed)) return 'Enter the wage for ${row.name} such as 800 or 800.50';
       if (typed == null && row.hasNoRate) return '${row.name} has no usual wage, so type the wage for this day';
-    }
-    final working = marked.any((r) => r.status != 'absent');
-    if (action == 'post' && _terms == 'paid_now' && working && _account == null) {
-      return 'Choose the account the wages are paid from';
     }
     return null;
   }
@@ -249,12 +241,10 @@ class _FormState extends ConsumerState<_Form> with FormSending {
         : (_plotName ?? ref.watch(plotProvider(_plot!)).value?.data.plot.name ?? 'This plot');
     final roster = _plot == null || _before != null ? null : ref.watch(rosterProvider(_plot!));
     if (roster?.value != null) _fillRoster(roster!.value!);
-    final accounts = ref.watch(expenseOptionsProvider).value?.data.accounts ?? const <Account>[];
     final categories = [
       for (final c in ref.watch(categoryChoicesProvider).value?.data.items ?? const [])
         if (c.type == 'labour' && (c.isActive || c.id == _categoryId)) c,
     ];
-    final account = accounts.where((a) => a.id == _account).firstOrNull;
     final marked = _rows.where((r) => r.status != null).length;
 
     return Form(
@@ -287,16 +277,6 @@ class _FormState extends ConsumerState<_Form> with FormSending {
               ),
               const SizedBox(height: 16),
             ],
-            StatusChoice(
-              label: 'Wages',
-              options: termLabels,
-              value: _terms,
-              onChanged: (value) => setState(() {
-                _terms = value;
-                _problem = null;
-              }),
-            ),
-            const SizedBox(height: 16),
             if (_plot == null)
               const Text('Choose a plot to see its workers.')
             else if (roster != null && roster.value == null)
@@ -334,40 +314,10 @@ class _FormState extends ConsumerState<_Form> with FormSending {
             const SizedBox(height: 16),
             AppTextField(label: 'Notes (optional)', controller: _notes, maxLines: 2),
             const SizedBox(height: 16),
-            if (_terms == 'paid_now') ...[
-              Text('Pay wages from (when posted)', style: text.labelLarge),
-              const SizedBox(height: 8),
-              DropdownButtonFormField<String>(
-                initialValue: _account,
-                isExpanded: true,
-                hint: Text(accounts.isEmpty ? 'No accounts yet' : 'Choose an account'),
-                items: [
-                  for (final a in accounts)
-                    DropdownMenuItem(
-                      value: a.id,
-                      child: Text('${a.name} · ${formatMoney(a.balance)}', overflow: TextOverflow.ellipsis),
-                    ),
-                ],
-                onChanged: (value) => setState(() {
-                  _account = value;
-                  _method = null;
-                  _problem = null;
-                }),
-              ),
-              if (account?.type == 'bank') ...[
-                const SizedBox(height: 16),
-                StatusChoice(
-                  label: 'Method',
-                  options: const {'bank': 'Bank transfer', 'cheque': 'Cheque'},
-                  value: _method ?? 'bank',
-                  onChanged: (value) => setState(() => _method = value),
-                ),
-              ],
-              const SizedBox(height: 16),
-            ],
             Text(
-              'The wage of each day is worked out by the server from the usual wage, or the amount you type. '
-              'A posted day cannot be edited: cancel it and mark it again.',
+              'Posting a day records the wages as owed. No money is paid and no account is needed: pay the wages later '
+              'from "Pay wages", where you choose the account. The wage of each day is worked out by the server from the '
+              'usual wage, or the amount you type. A posted day cannot be edited: cancel it and mark it again.',
               style: text.bodySmall,
             ),
             const SizedBox(height: 12),

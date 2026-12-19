@@ -12,6 +12,7 @@ import '../data/remote/api/catalog_api.dart';
 import '../data/remote/api/customers_api.dart';
 import '../data/remote/api/expenses_api.dart';
 import '../data/remote/api/diary_api.dart';
+import '../data/remote/api/accounts_api.dart';
 import '../data/remote/api/reports_api.dart';
 import '../data/remote/api/schedules_api.dart';
 import '../data/remote/api/labour_api.dart';
@@ -70,6 +71,8 @@ final plotsApiProvider = Provider<PlotsApi>((ref) => PlotsApi(ref.watch(apiClien
 final customersApiProvider = Provider<CustomersApi>((ref) => CustomersApi(ref.watch(apiClientProvider)));
 
 final suppliersApiProvider = Provider<SuppliersApi>((ref) => SuppliersApi(ref.watch(apiClientProvider)));
+
+final accountsApiProvider = Provider<AccountsApi>((ref) => AccountsApi(ref.watch(apiClientProvider)));
 
 final reportsApiProvider = Provider<ReportsApi>((ref) => ReportsApi(ref.watch(apiClientProvider)));
 

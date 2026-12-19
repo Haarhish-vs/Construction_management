@@ -130,7 +130,7 @@ void main() {
     await app.close(tester);
   });
 
-  testWidgets('a worker with no usual wage needs the wage typed, and paid now needs an account', (tester) async {
+  testWidgets('a worker with no usual wage needs the wage typed', (tester) async {
     app.labourApi.workerRows = [workerJson('3', 'Kumar', dailyWage: '0.00', hasAttendance: false)];
     await app.pumpApp(tester, app.up);
     await go(tester, '/parties/labour/attendance?plotId=1');
@@ -138,11 +138,27 @@ void main() {
     await tap(tester, find.widgetWithText(ChoiceChip, 'Present'));
     await tap(tester, find.widgetWithText(FilledButton, 'Save and post'));
     expect(find.textContaining('Kumar has no usual wage'), findsOneWidget);
-    await tester.enterText(field('Wage for this day (₹)'), '750');
-    await tap(tester, find.text('Paid now'));
-    await tap(tester, find.widgetWithText(FilledButton, 'Save and post'));
-    expect(find.text('Choose the account the wages are paid from'), findsOneWidget);
     expect(app.labourApi.calls, isNot(contains('createDay')));
+    await tester.enterText(field('Wage for this day (₹)'), '750');
+    await tap(tester, find.widgetWithText(FilledButton, 'Save and post'));
+    expect(app.labourApi.calls, contains('createDay'));
+    await app.close(tester);
+  });
+
+  testWidgets('marking attendance asks for no account and pays nothing: wages are posted as owed', (tester) async {
+    await app.pumpApp(tester, app.up);
+    await go(tester, '/parties/labour/attendance?plotId=1');
+    await tall(tester);
+    expect(find.text('Paid now'), findsNothing, reason: 'attendance is never a payment');
+    expect(find.text('Pay wages from (when posted)'), findsNothing);
+    expect(find.text('No accounts yet'), findsNothing);
+    expect(find.textContaining('No money is paid and no account is needed'), findsOneWidget);
+    await tap(tester, find.widgetWithText(ChoiceChip, 'Present').first);
+    await tap(tester, find.widgetWithText(FilledButton, 'Save and post'));
+    expect(app.labourApi.calls, contains('createDay'));
+    expect(app.labourApi.sent!['paymentTerms'], 'pay_later');
+    expect(app.labourApi.sent, isNot(contains('accountId')));
+    expect(app.labourApi.sent, isNot(contains('paymentMethod')));
     await app.close(tester);
   });
 

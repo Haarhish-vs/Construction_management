@@ -14,6 +14,7 @@ import '../../core/widgets/app_text_field.dart';
 import '../../core/widgets/error_view.dart';
 import '../catalog/catalog_models.dart';
 import '../catalog/catalog_providers.dart';
+import '../accounts/accounts_screen.dart' show NoAccountsNote;
 import '../plots/form_widgets.dart';
 import '../plots/plot_providers.dart';
 import 'expense_models.dart';
@@ -348,6 +349,7 @@ class _FormState extends ConsumerState<_Form> with FormSending {
             }),
             mandatory: true,
           ),
+          if (options != null && options.accounts.isEmpty) const NoAccountsNote(),
           if (account?.type == 'bank')
             StatusChoice(
               label: 'Method',

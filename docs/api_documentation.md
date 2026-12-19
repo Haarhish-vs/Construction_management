@@ -500,3 +500,29 @@ unpaid bill of 1,500; the company a bill of 250; and one bill of 800 that was ca
   1,000 transferred to the bank. Money out = 6,000 (of which 1,000 is the transfer); closing = 10,000 + 200 − 6,000 = 4,200.
   Across all accounts the transfer is neither money in nor money out. Money that came in and was cancelled in the same
   period is left out of both.
+
+## Accounts
+
+Cash, bank and UPI accounts and the money moved between them (tables `financial_accounts`, `account_transactions`,
+`account_ledger_entries`; no migration was needed). The PostgreSQL ledger is the only source of a balance. The database
+refuses any balance below zero on any day, any date before the account opened or after today, and any change to a posted
+record; a mistake is cancelled (reversed), never edited or deleted. Every money write needs an `Idempotency-Key` header: a
+repeat returns the first result, and the same key with other content is `409`.
+
+| Method and path | Purpose |
+|---|---|
+| `GET /accounts?status=active|inactive|all&search` | Accounts with `balance`, `openingBalance`, `openingDate`, `isActive`, `hasEntries`; `meta.balance` is every account's total, `meta.activeBalance` the active ones |
+| `POST /accounts` | `name`, `type` (`cash`, `bank`, `upi`), optional `institutionName`, `accountReference`, `notes`, `openingBalance` (default 0), `openingDate` (default today). The name must be new (`409`) |
+| `GET /accounts/:id`, `PATCH /accounts/:id` | Details; edit, switch off or on (`isActive`). The opening balance, date and type change only while the account has no entries |
+| `POST /accounts/money-in` | `{accountId, amount, source, date?, notes?}`. Money the business puts in or gets from its own sources. Not a customer payment, not an expense |
+| `POST /accounts/transfers` | `{fromAccountId, toAccountId, amount, date?, notes?}`. One debit and one credit together; not income, not an expense |
+| `POST /accounts/adjustments` | `{accountId, direction: increase|decrease, amount, reason, date?}`. Needs a reason and is written to the audit log |
+| `POST /accounts/transactions/:id/cancel` | Cancels money in, a transfer or an adjustment. Refused when the money has since been used. Payments are cancelled with their bill or payment |
+| `GET /accounts/transactions?accountId&kind&status&page` | Money in, transfers and adjustments, newest first |
+| `GET /reports/accounts/:id/statement` | Every entry with the balance after it, with `transactionId` and `status` |
+
+**How other modules use accounts.** A paid-now bill needs an active account and takes exactly its total from it, once; a
+pay-later bill needs no account and moves no money. A supplier payment or a wage payment takes only the amount paid, from the
+account chosen at that moment. The app posts attendance as wages owed (`pay_later`) and never asks for an account; paying
+the workers is a separate step ("Pay wages"). The API still accepts a labour day paid at posting, which is why `paid_now`
+exists in `POST /labour/days`, but the app does not offer it.

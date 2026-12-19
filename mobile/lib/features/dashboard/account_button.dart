@@ -37,6 +37,14 @@ class AccountButton extends ConsumerWidget {
               ),
               ListTile(
                 contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.account_balance_wallet_outlined),
+                title: const Text('Accounts'),
+                subtitle: const Text('Cash, bank and UPI balances, money in, transfers'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.pop(context, 'accounts'),
+              ),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
                 leading: const Icon(Icons.event_note_outlined),
                 title: const Text('Schedules and reminders'),
                 subtitle: const Text('Tasks, visits, inspections, due dates'),
@@ -61,6 +69,10 @@ class AccountButton extends ConsumerWidget {
     if (!context.mounted) return;
     if (choice == 'catalog') {
       context.push('/catalog');
+      return;
+    }
+    if (choice == 'accounts') {
+      context.push('/accounts');
       return;
     }
     if (choice == 'schedules') {

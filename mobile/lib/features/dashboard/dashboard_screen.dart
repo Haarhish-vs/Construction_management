@@ -190,6 +190,10 @@ class _Body extends ConsumerWidget {
           Amount(money['balance'] as String, style: text.headlineMedium),
           if (data.balances.isEmpty) const Text('No accounts yet.'),
           for (final b in data.balances) FigureRow(typeNames[b['type']] ?? '${b['type']}', amount(b['amount'])),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton(onPressed: () => context.push('/accounts'), child: const Text('Manage accounts')),
+          ),
         ]),
         const SectionTitle('Money movement'),
         card([

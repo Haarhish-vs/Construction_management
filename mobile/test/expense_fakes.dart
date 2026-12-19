@@ -156,12 +156,15 @@ class FakeExpensesApi implements ExpensesApi {
         : null,
   });
 
+  /// The active accounts a bill can be paid from.
+  var accountRows = <Map<String, Object?>>[
+    {'id': 'acc1', 'name': 'Cash in hand', 'type': 'cash', 'balance': '9000.00'},
+    {'id': 'acc2', 'name': 'Business bank', 'type': 'bank', 'balance': '40000.00'},
+  ];
+
   @override
   Future<Object?> options() => _answer('options', {
-    'accounts': [
-      {'id': 'acc1', 'name': 'Cash in hand', 'type': 'cash', 'balance': '9000.00'},
-      {'id': 'acc2', 'name': 'Business bank', 'type': 'bank', 'balance': '40000.00'},
-    ],
+    'accounts': accountRows,
     'suppliers': [
       {
         'id': 's1',

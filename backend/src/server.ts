@@ -11,6 +11,7 @@ import { DashboardService } from "./services/dashboard.service.js";
 import { CatalogService } from "./services/catalog.service.js";
 import { ExpensesService } from "./services/expenses.service.js";
 import { DiaryService } from "./services/diary.service.js";
+import { AccountsService } from "./services/accounts.service.js";
 import { ReportsService } from "./services/reports.service.js";
 import { SchedulesService } from "./services/schedules.service.js";
 import { LabourService } from "./services/labour.service.js";
@@ -58,6 +59,7 @@ const app = createApp({
     labour: new LabourService(),
     schedules: new SchedulesService(),
     reports: new ReportsService(),
+    accounts: new AccountsService(),
   },
 });
 

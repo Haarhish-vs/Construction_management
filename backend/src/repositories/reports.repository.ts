@@ -163,6 +163,7 @@ export class ReportsRepository extends BaseRepository {
     const base = `
       with entries as (
         select l.id, l.entry_date, l.entry_type, l.amount, l.created_at, t.transaction_number as number,
+               t.id as transaction_id, t.status as transaction_status,
                t.transaction_type as kind, t.description, t.money_source as source,
                row_number() over (partition by l.transaction_id order by l.created_at, l.id) > 1 as reversal,
                a.opening_balance + sum(case l.entry_type when 'debit' then l.amount else -l.amount end)
@@ -175,6 +176,7 @@ export class ReportsRepository extends BaseRepository {
     const window = "entry_date between $2::date and $3::date";
     const items = await this.many<Row>(
       `${base} select id, entry_date::text as date, entry_type as direction, ${money("amount")} as amount, number, kind,
+              transaction_id as "transactionId", transaction_status as status,
               description, source, reversal, ${money("running")} as balance
        from entries where ${window}
        order by entry_date, case entry_type when 'debit' then 0 else 1 end, created_at, id limit $4 offset $5`,

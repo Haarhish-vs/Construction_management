@@ -31,6 +31,9 @@ Map<String, Object?> accountRow(
 class FakeReportsApi implements ReportsApi {
   ApiException? failure;
   bool reconciled = true;
+
+  /// Makes the last statement entry a posted money-in, which can be cancelled.
+  bool cancellable = false;
   final calls = <String>[];
 
   Future<T> _answer<T>(String call, T value) async {
@@ -106,6 +109,8 @@ class FakeReportsApi implements ReportsApi {
         'description': null,
         'source': 'Own funds',
         'reversal': false,
+        'transactionId': 't1',
+        'status': 'reversed',
         'balance': '10700.00',
       },
       {
@@ -118,6 +123,8 @@ class FakeReportsApi implements ReportsApi {
         'description': null,
         'source': 'Own funds',
         'reversal': true,
+        'transactionId': 't1',
+        'status': 'reversed',
         'balance': '10000.00',
       },
       {
@@ -126,10 +133,12 @@ class FakeReportsApi implements ReportsApi {
         'direction': 'credit',
         'amount': '4000.00',
         'number': 'TXN-000002',
-        'kind': 'expense_payment',
+        'kind': cancellable ? 'money_in' : 'expense_payment',
         'description': 'Cement',
         'source': null,
         'reversal': false,
+        'transactionId': 't2',
+        'status': 'posted',
         'balance': '6000.00',
       },
     ],
